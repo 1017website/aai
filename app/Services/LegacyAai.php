@@ -11,7 +11,7 @@ class LegacyAai
 {
     private function members(): Builder
     {
-        return DB::connection('legacy')->table('aaion_all_fields');
+        return DB::table('aaion_all_fields');
     }
 
     public function approved(): Builder
@@ -79,12 +79,12 @@ class LegacyAai
 
     public function cityNames(): Collection
     {
-        return DB::connection('legacy')->table('city_code')->distinct()->orderBy('city')->pluck('city');
+        return DB::table('city_code')->distinct()->orderBy('city')->pluck('city');
     }
 
     public function programs(): Collection
     {
-        return DB::connection('legacy')->table('ppa')
+        return DB::table('ppa')
             ->select('ppa_id', 'ppa_title', 'ppa_year', 'ppa_city', 'ppa_university', 'ppa_time', 'ppa_description')
             ->orderByDesc('ppa_year')->orderByDesc('ppa_id')->get();
     }

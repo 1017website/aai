@@ -22,10 +22,8 @@ class MembershipWorkflowTest extends TestCase
     {
         parent::setUp();
 
-        config(['database.connections.legacy' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']]);
-        DB::purge('legacy');
-        Schema::connection('legacy')->create('city_code', fn (Blueprint $table) => $table->string('city'));
-        Schema::connection('legacy')->create('aaion_all_fields', function (Blueprint $table) {
+        Schema::create('city_code', fn (Blueprint $table) => $table->string('city'));
+        Schema::create('aaion_all_fields', function (Blueprint $table) {
             $table->id('ID');
             foreach (['user_member_id', '_user_member_id', 'user_email', 'account_status', '_um_verified',
                 'hide_in_members', 'user_expiry_date', 'user_card_name', 'full_name', 'display_name',
@@ -34,7 +32,7 @@ class MembershipWorkflowTest extends TestCase
                 $table->string($column)->nullable();
             }
         });
-        DB::connection('legacy')->table('city_code')->insert(['city' => 'Bandung']);
+        DB::table('city_code')->insert(['city' => 'Bandung']);
         Storage::fake('local');
     }
 
@@ -120,7 +118,7 @@ class MembershipWorkflowTest extends TestCase
 
     public function test_legacy_exact_verification_respects_hidden_and_duplicate_numbers(): void
     {
-        $table = DB::connection('legacy')->table('aaion_all_fields');
+        $table = DB::table('aaion_all_fields');
         $table->insert(['_user_member_id' => '010000000001', 'account_status' => 'approved',
             '_um_verified' => 'verified', 'display_name' => 'Terbuka Uji', 'user_email' => 'private@example.test']);
         $table->insert(['_user_member_id' => '010000000002', 'account_status' => 'approved',
@@ -135,7 +133,7 @@ class MembershipWorkflowTest extends TestCase
     public function test_activation_uses_signed_link_for_the_recorded_email(): void
     {
         config(['mail.default' => 'array']);
-        $legacyId = DB::connection('legacy')->table('aaion_all_fields')->insertGetId([
+        $legacyId = DB::table('aaion_all_fields')->insertGetId([
             '_user_member_id' => '010000000010', 'user_email' => 'lama@example.test',
             'account_status' => 'approved', '_um_verified' => 'verified', 'display_name' => 'Anggota Lama Uji',
         ]);
@@ -160,11 +158,11 @@ class MembershipWorkflowTest extends TestCase
 
     public function test_legacy_archive_downloads_require_staff_and_use_only_referenced_files(): void
     {
-        $record = DB::connection('legacy')->table('aaion_all_fields')->insertGetId([
+        $record = DB::table('aaion_all_fields')->insertGetId([
             'display_name' => 'Anggota Arsip Uji', 'profile_photo' => 'profile_photo.png',
             'user_title_doc' => 'ijazah.pdf',
         ]);
-        $invalid = DB::connection('legacy')->table('aaion_all_fields')->insertGetId([
+        $invalid = DB::table('aaion_all_fields')->insertGetId([
             'display_name' => 'Arsip Uji Kedua', 'user_title_doc' => '../'.$record.'/ijazah.pdf',
         ]);
         $disk = Storage::disk('local');

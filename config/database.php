@@ -30,19 +30,6 @@ return [
     */
 
     'connections' => [
-        'legacy' => [
-            'driver' => 'mysql',
-            'host' => env('AAI_LEGACY_HOST', '127.0.0.1'),
-            'port' => env('AAI_LEGACY_PORT', '3306'),
-            'database' => env('AAI_LEGACY_DATABASE', 'aaion'),
-            'username' => env('AAI_LEGACY_USERNAME'),
-            'password' => env('AAI_LEGACY_PASSWORD', ''),
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-            'strict' => true,
-        ],
-
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),

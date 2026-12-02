@@ -16,7 +16,7 @@ class LegacyStaffController extends Controller
     {
         $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $query = $data['q'] ?? '';
-        $records = DB::connection('legacy')->table('aaion_all_fields');
+        $records = DB::table('aaion_all_fields');
         $portal = Membership::with('user')->whereNull('legacy_id')->where('stage', 'verified');
         if ($query !== '') {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
@@ -78,7 +78,7 @@ class LegacyStaffController extends Controller
 
     public function show(Request $request, LegacyAai $legacy, LegacyMemberArchive $archive, int $legacyId)
     {
-        $record = DB::connection('legacy')->table('aaion_all_fields')->where('ID', $legacyId)->first();
+        $record = DB::table('aaion_all_fields')->where('ID', $legacyId)->first();
         abort_unless($record, 404);
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1']]);
 
@@ -106,7 +106,7 @@ class LegacyStaffController extends Controller
         $document = LegacyMemberArchive::DOCUMENTS[$kind] ?? null;
         abort_unless($document, 404);
         [$column, $title] = $document;
-        $name = DB::connection('legacy')->table('aaion_all_fields')->where('ID', $legacyId)->value($column);
+        $name = DB::table('aaion_all_fields')->where('ID', $legacyId)->value($column);
         $path = $legacy->archiveFile($legacyId, $name);
         abort_unless($path, 404);
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1']]);

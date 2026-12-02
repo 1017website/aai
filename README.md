@@ -5,8 +5,8 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 ## Menjalankan lokal
 
 1. Gunakan PHP 8.2 atau 8.3 dengan ekstensi PDO MySQL, fileinfo, dan mbstring. Jalankan composer install, lalu salin .env.example ke .env.
-2. Siapkan database warisan MariaDB. Untuk proyek ini, database yang tersedia bernama aaion dan berisi aaion_all_fields, city_code, ppa, serta arsip peserta ppa_all_fields. Aplikasi membaca tiga tabel pertama melalui koneksi legacy. Isi variabel AAI_LEGACY_* di .env. Saat menyiapkan server baru, gunakan akun database khusus yang memiliki izin SELECT untuk ketiga tabel tersebut.
-3. Buat database MySQL aplikasi yang terpisah, misalnya aai_portal, lalu isi DB_* di .env. Jalankan php artisan key:generate sekali pada pemasangan baru, lalu php artisan migrate. Untuk memindahkan instalasi yang sudah berisi data, ekspor dan impor database aplikasi agar akun dan pengaturan CMS ikut terbawa.
+2. Buat satu database MySQL atau MariaDB di hosting lalu isi DB_* di .env. Ekspor dan impor database aai_portal lengkap agar tabel portal, akun, pengaturan CMS, data anggota lama dan PPA ikut terbawa. Tabel warisan di dalamnya bernama aaion_all_fields, city_code, ppa, dan ppa_all_fields.
+3. Untuk pemasangan baru, buat APP_KEY dengan php artisan key:generate. Jalankan php artisan migrate untuk menerapkan migrasi yang belum berjalan. Pada database kosong, siapkan juga tabel warisan dari ekspor data sebelum memakai portal.
 4. Unggah folder arsip member ke storage/app/private/member dan pertahankan subfolder ID anggota. Variabel AAI_LEGACY_PHOTOS dapat dibiarkan kosong untuk menggunakan lokasi itu, atau diisi untuk menunjuk direktori privat lainnya. Unggahan portal disimpan di storage/app/private/members.
 5. Jalankan php artisan serve dan buka alamat yang ditampilkan. Sesuaikan APP_URL dengan alamat portal. Untuk menguji unggahan penuh, atur upload_max_filesize setidaknya 8M dan post_max_size setidaknya 32M pada PHP yang menjalankan web.
 6. Buat akun petugas pertama dengan php artisan aai:staff. Aplikasi meminta nama, email, dan kata sandi. Gunakan /portal untuk masuk.
@@ -22,7 +22,7 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 
 ## CMS Situs
 
-Masuk sebagai sekretariat lalu pilih CMS Situs. Tab Halaman mengatur isi sembilan halaman publik, termasuk kontak bersama dan informasi angkatan PPA. Tab Menu navigasi mengatur nama, urutan, dan keterlihatan menu utama. Tab Artikel menampilkan artikel bawaan, draf, dan artikel terbit. Perubahan angkatan PPA disimpan di database aplikasi, sedangkan data sumber MariaDB tetap tersedia.
+Masuk sebagai sekretariat lalu pilih CMS Situs. Tab Halaman mengatur isi sembilan halaman publik, termasuk kontak bersama dan informasi angkatan PPA. Tab Menu navigasi mengatur nama, urutan, dan keterlihatan menu utama. Tab Artikel menampilkan artikel bawaan, draf, dan artikel terbit. Perubahan angkatan PPA disimpan sebagai penyesuaian CMS. Tabel sumber PPA tetap tersedia di database aplikasi.
 
 Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup mengatur artikel terbit, video YouTube Live, dan halaman penayangan. Berita dan siaran dapat diaktifkan terpisah. Popup berita tampil sekali per sesi tab dan bisa dibuka kembali dari bagian atas situs. YouTube Live tersedia di panel kanan bawah yang dapat diciutkan. Autoplay tanpa suara aktif secara bawaan dan bisa diubah dari tab Popup.
 

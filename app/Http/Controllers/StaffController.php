@@ -24,7 +24,7 @@ class StaffController extends Controller
 
         $counts = Membership::query()->selectRaw('stage, count(*) as total')->groupBy('stage')->pluck('total', 'stage');
         $pendingPayments = Payment::where('status', 'pending')->count();
-        $memberCount = DB::connection('legacy')->table('aaion_all_fields')->count()
+        $memberCount = DB::table('aaion_all_fields')->count()
             + Membership::whereNull('legacy_id')->where('stage', 'verified')->count();
         $recent = Membership::with('user')->whereIn('stage', ['screen', 'review'])->latest('id')->limit(5)->get();
 
