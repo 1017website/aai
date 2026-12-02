@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\CmsMaintenanceController;
 use App\Http\Controllers\LegacyStaffController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PublicationCmsController;
@@ -92,6 +93,8 @@ Route::middleware(PrivatePage::class)->group(function () {
                     Route::put('/menu', [SiteCmsController::class, 'saveNavigation'])->name('navigation.update');
                     Route::get('/pendidikan/{id}', [SiteCmsController::class, 'program'])->whereNumber('id')->name('programs.edit');
                     Route::put('/pendidikan/{id}', [SiteCmsController::class, 'updateProgram'])->whereNumber('id')->name('programs.update');
+                    Route::get('/pemeliharaan', [CmsMaintenanceController::class, 'index'])->name('maintenance');
+                    Route::post('/pemeliharaan', [CmsMaintenanceController::class, 'run'])->name('maintenance.run');
                     Route::get('/popup', [SitePopupController::class, 'edit'])->name('popup');
                     Route::put('/popup', [SitePopupController::class, 'update'])->name('popup.update');
                     Route::get('/popup/pratinjau', [SitePopupController::class, 'preview'])->name('popup.preview');

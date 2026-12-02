@@ -187,3 +187,6 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
     .cms-page-row .staff-row-actions { gap: 7px; }
     .staff-cms .panel { padding-inline: 12px; }
 }
+.cms-maintenance-row { align-items: start; padding-block: 11px; }
+.cms-maintenance-row .intro { margin: 4px 0 0; }
+.cms-maintenance-output { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; background: #f3f6f8; }

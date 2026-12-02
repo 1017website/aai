@@ -6,6 +6,7 @@ use App\Models\Publication;
 use App\Models\User;
 use App\Services\SiteContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
 class SiteCmsTest extends TestCase
@@ -120,5 +121,25 @@ class SiteCmsTest extends TestCase
         $this->actingAs($admin)->put(route('staff.cms.pages.update', 'tampilan-umum'), ['copy' => $copy])
             ->assertSessionHasNoErrors();
         $this->get(route('beranda'))->assertSee('Nama Bersama AAI')->assertSee('https://www.youtube.com/@aaion');
+    }
+
+    public function test_cms_maintenance_uses_a_staff_only_allowlist_and_deployment_switch(): void
+    {
+        config(['aai.cms_maintenance_enabled' => false]);
+        $member = User::factory()->create();
+        $staff = User::factory()->create(['staff' => true]);
+
+        $url = route('staff.cms.maintenance.run');
+        $this->actingAs($member)->get(route('staff.cms.maintenance'))->assertForbidden();
+        $this->post($url, ['command' => 'migrate'])->assertForbidden();
+        $this->actingAs($staff)->get(route('staff.cms.maintenance'))->assertOk()->assertSee('dinonaktifkan');
+        $this->post($url, ['command' => 'migrate'])->assertForbidden();
+
+        config(['aai.cms_maintenance_enabled' => true]);
+        $this->post($url, ['command' => 'migrate:fresh'])->assertSessionHasErrors('command');
+        Artisan::shouldReceive('call')->once()->with('migrate', ['--force' => true, '--no-interaction' => true])->andReturn(0);
+        Artisan::shouldReceive('output')->once()->andReturn('Nothing to migrate.');
+        $this->post($url, ['command' => 'migrate'])->assertRedirect(route('staff.cms.maintenance'))
+            ->assertSessionHas('maintenance_result.success', true);
     }
 }

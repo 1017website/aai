@@ -4,10 +4,10 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 
 ## Menjalankan lokal
 
-1. Gunakan PHP 8.2 atau 8.3 dengan ekstensi PDO SQLite, PDO MySQL, fileinfo, dan mbstring. Jalankan composer install, lalu salin .env.example ke .env.
+1. Gunakan PHP 8.2 atau 8.3 dengan ekstensi PDO MySQL, fileinfo, dan mbstring. Jalankan composer install, lalu salin .env.example ke .env.
 2. Siapkan database warisan MariaDB. Untuk proyek ini, database yang tersedia bernama aaion dan berisi aaion_all_fields, city_code, ppa, serta arsip peserta ppa_all_fields. Aplikasi membaca tiga tabel pertama melalui koneksi legacy. Isi variabel AAI_LEGACY_* di .env. Saat menyiapkan server baru, gunakan akun database khusus yang memiliki izin SELECT untuk ketiga tabel tersebut.
-3. Untuk database aplikasi SQLite, buat file database/database.sqlite. Jalankan php artisan key:generate sekali, lalu php artisan migrate. Database aplikasi dapat memakai MySQL terpisah melalui konfigurasi DB_*.
-4. Arahkan AAI_LEGACY_PHOTOS ke folder member yang berisi subfolder menurut ID lama. Letakkan folder itu di luar public. Unggahan baru disimpan dalam storage/app/private.
+3. Buat database MySQL aplikasi yang terpisah, misalnya aai_portal, lalu isi DB_* di .env. Jalankan php artisan key:generate sekali pada pemasangan baru, lalu php artisan migrate. Untuk memindahkan instalasi yang sudah berisi data, ekspor dan impor database aplikasi agar akun dan pengaturan CMS ikut terbawa.
+4. Unggah folder arsip member ke storage/app/private/member dan pertahankan subfolder ID anggota. Variabel AAI_LEGACY_PHOTOS dapat dibiarkan kosong untuk menggunakan lokasi itu, atau diisi untuk menunjuk direktori privat lainnya. Unggahan portal disimpan di storage/app/private/members.
 5. Jalankan php artisan serve dan buka alamat yang ditampilkan. Sesuaikan APP_URL dengan alamat portal. Untuk menguji unggahan penuh, atur upload_max_filesize setidaknya 8M dan post_max_size setidaknya 32M pada PHP yang menjalankan web.
 6. Buat akun petugas pertama dengan php artisan aai:staff. Aplikasi meminta nama, email, dan kata sandi. Gunakan /portal untuk masuk.
 
@@ -26,6 +26,10 @@ Masuk sebagai sekretariat lalu pilih CMS Situs. Tab Halaman mengatur isi sembila
 
 Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup mengatur artikel terbit, video YouTube Live, dan halaman penayangan. Berita dan siaran dapat diaktifkan terpisah. Popup berita tampil sekali per sesi tab dan bisa dibuka kembali dari bagian atas situs. YouTube Live tersedia di panel kanan bawah yang dapat diciutkan. Autoplay tanpa suara aktif secara bawaan dan bisa diubah dari tab Popup.
 
+## Pemeliharaan dari CMS
+
+Di CMS Situs → Pemeliharaan, petugas dapat menjalankan php artisan migrate, php artisan optimize:clear, dan php artisan storage:link. Atur AAI_CMS_MAINTENANCE_ENABLED=true di .env hosting jika ingin menjalankan ketiganya dari panel. Jika konfigurasi masih dicache, bersihkan cache konfigurasi dari terminal panel hosting agar perubahan .env terbaca. Tautan penyimpanan hanya menghubungkan public/storage dengan storage/app/public. Arsip di storage/app/private tetap diakses melalui portal.
+
 ## Sebelum online
 
 - Atur document root ke public, APP_ENV=production, APP_DEBUG=false, APP_URL ke alamat HTTPS, dan SESSION_SECURE_COOKIE=true.
@@ -33,4 +37,4 @@ Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup me
 - Tentukan nominal iuran dan aturan NIA resmi bersama sekretariat. Simpan cadangan database aplikasi dan storage/app/private. Jaga APP_KEY produksi tetap konsisten.
 - Periksa ketepatan artikel contoh dari template, informasi sekretariat, dan pengaturan keterlihatan sebelum situs dipublikasikan.
 
-Jalankan php artisan test untuk pengujian. Suite memakai SQLite dalam memori dan data contoh sehingga tidak membaca atau mengubah data anggota lokal.
+Jalankan php artisan test untuk pengujian. Suite memerlukan PDO SQLite untuk database dalam memori dan data contoh sehingga tidak membaca atau mengubah data anggota lokal.
