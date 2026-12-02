@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Mail\AccountEmail;
+use App\Models\User;
+use App\Services\LegacyAai;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
+
+class AccountController extends Controller
+{
+    public function login(Request $request)
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'password' => ['required', 'string']]);
+        $data['email'] = mb_strtolower($data['email']);
+        if (! Auth::attempt($data)) {
+            throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak cocok.']);
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return to_route('portal');
+    }
+
+    public function registration(LegacyAai $legacy)
+    {
+        return view('portal.register', ['cities' => $legacy->cityNames()]);
+    }
+
+    public function register(Request $request, LegacyAai $legacy)
+    {
+        $request->merge(['email' => mb_strtolower((string) $request->string('email'))]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:150'],
+            'email' => ['required', 'email', 'max:100', 'unique:users,email'],
+            'city' => ['required', 'string', 'max:100'],
+            'oath_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'oath_location' => ['required', 'string', 'max:150'],
+            'password' => ['required', 'confirmed', PasswordRule::min(10)],
+        ]);
+
+        if (! $legacy->cityNames()->containsStrict($data['city'])) {
+            throw ValidationException::withMessages(['city' => 'Pilih kota atau kabupaten dari daftar.']);
+        }
+
+        if ($legacy->activatable()->whereRaw('LOWER(TRIM(user_email)) = ?', [$data['email']])->exists()) {
+            throw ValidationException::withMessages(['email' => 'Gunakan aktivasi akun lama atau hubungi sekretariat jika pendaftaran belum bisa dilanjutkan.']);
+        }
+
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create(collect($data)->only(['name', 'email', 'password'])->all());
+            $user->membership()->create(collect($data)->only(['city', 'oath_on', 'oath_location'])->all());
+
+            return $user;
+        });
+
+        Auth::login($user);
+        $request->session()->regenerate();
+        event(new Registered($user));
+
+        return to_route('verification.notice');
+    }
+
+    public function confirmEmail(EmailVerificationRequest $request)
+    {
+        $request->fulfill();
+
+        return to_route('dashboard');
+    }
+
+    public function resend(Request $request)
+    {
+        if (! $request->user()->hasVerifiedEmail()) {
+            $request->user()->sendEmailVerificationNotification();
+        }
+
+        return back()->with('status', 'Tautan verifikasi telah dikirim.');
+    }
+
+    public function requestActivation(Request $request, LegacyAai $legacy)
+    {
+        $data = $request->validate(['nia' => ['required', 'string', 'max:80', 'regex:/[0-9]/']]);
+        $matches = $legacy->numberMatches(LegacyAai::normalize($data['nia']))
+            ->limit(2)->get(['ID', 'user_email', 'account_status']);
+        $record = $matches->count() === 1 ? $matches->first() : null;
+
+        if ($record && in_array($record->account_status, ['approved', 'awaiting_admin_review'], true) && filter_var(trim($record->user_email), FILTER_VALIDATE_EMAIL)) {
+            $email = mb_strtolower(trim($record->user_email));
+            $url = URL::temporarySignedRoute('activation.edit', now()->addMinutes(30), [
+                'legacyId' => $record->ID,
+                'emailHash' => hash_hmac('sha256', $email, config('app.key')),
+            ]);
+            RateLimiter::attempt('aai-activation:'.$record->ID, 1, function () use ($email, $url) {
+                if (! User::where('email', $email)->exists()) {
+                    Mail::to($email)->send(AccountEmail::activation($url));
+                }
+            }, 300);
+        }
+
+        return back()->with('status', 'Jika NIA dan email tercatat, tautan aktivasi akan dikirim ke email anggota.');
+    }
+
+    public function activationForm()
+    {
+        return view('portal.activate', ['signedUrl' => request()->fullUrl()]);
+    }
+
+    public function activate(Request $request, LegacyAai $legacy, int $legacyId, string $emailHash)
+    {
+        $data = $request->validate(['password' => ['required', 'confirmed', PasswordRule::min(10)]]);
+        $record = $legacy->activatable()->where('ID', $legacyId)->first();
+        abort_unless($record, 404);
+        $email = mb_strtolower(trim($record->user_email));
+        abort_unless(hash_equals(hash_hmac('sha256', $email, config('app.key')), $emailHash), 403);
+        $number = $legacy->number($record);
+        $issued = $number && $record->account_status === 'approved' && $record->_um_verified === 'verified';
+        $stage = $issued ? 'verified' : ($record->account_status === 'approved' ? 'profile' : 'screen');
+
+        DB::transaction(function () use ($record, $email, $data, $legacy, $issued, $number, $stage) {
+            if (User::where('email', $email)->exists()) {
+                throw ValidationException::withMessages(['password' => 'Email sudah memiliki akun. Masuk atau gunakan pemulihan kata sandi. Jika akun belum terhubung ke NIA, hubungi sekretariat.']);
+            }
+
+            $user = User::create(['name' => Str::limit($legacy->name($record), 200, ''), 'email' => $email, 'password' => $data['password']]);
+            $user->markEmailAsVerified();
+            $user->membership()->create([
+                'legacy_id' => $record->ID,
+                'stage' => $stage,
+                'nia' => $issued ? $number : null,
+                'card_token' => $issued ? (string) Str::uuid() : null,
+                'expires_on' => $issued ? $legacy->expiry($record) : null,
+                'directory_visible' => ! $legacy->hidden($record),
+                'city' => Str::limit((string) ($record->user_address_office_city ?: $record->user_address_home_city), 100, ''),
+                'office' => Str::limit((string) $record->user_address_office_name, 200, ''),
+            ]);
+        });
+
+        return to_route('portal')->with('status', 'Akun lama sudah aktif. Silakan masuk.');
+    }
+
+    public function sendReset(Request $request)
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
+        Password::sendResetLink(['email' => mb_strtolower($data['email'])]);
+
+        return back()->with('status', 'Jika email terdaftar, tautan pemulihan akan dikirim.');
+    }
+
+    public function reset(Request $request)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'token' => ['required', 'string'],
+            'password' => ['required', 'confirmed', PasswordRule::min(10)],
+        ]);
+        $data['email'] = mb_strtolower($data['email']);
+        $status = Password::reset($data, function (User $user, string $password) {
+            $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+            event(new PasswordReset($user));
+        });
+
+        if ($status !== Password::PasswordReset) {
+            throw ValidationException::withMessages(['email' => 'Tautan pemulihan tidak valid atau sudah kedaluwarsa.']);
+        }
+
+        return to_route('portal')->with('status', 'Kata sandi telah diperbarui.');
+    }
+}

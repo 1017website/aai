@@ -1,0 +1,1169 @@
+{
+  "beranda": {
+    "label": "Beranda",
+    "fields": {
+      "bagian_utama_1": {
+        "label": "Gambar",
+        "default": "hero.webp",
+        "type": "image",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_2": {
+        "label": "Deskripsi gambar",
+        "default": "Patung Themis dengan timbangan, simbol keadilan",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_3": {
+        "label": "Keterangan",
+        "default": "Asosiasi Advokat Indonesia",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_4": {
+        "label": "Judul utama",
+        "default": "Bersatu untuk",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_5": {
+        "label": "Teks miring",
+        "default": "keadilan.",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_6": {
+        "label": "Paragraf",
+        "default": "Wadah bagi advokat Indonesia untuk menjaga kehormatan profesi, menguatkan integritas, dan memperjuangkan keadilan.",
+        "type": "textarea",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_7": {
+        "label": "Teks tautan",
+        "default": "Daftar Anggota",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_8": {
+        "label": "Teks tautan",
+        "default": "Mengenal AAI",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_9": {
+        "label": "Keterangan",
+        "default": "Officium Nobile · Profesi mulia, tanggung jawab bersama.",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_10": {
+        "label": "Teks penekanan",
+        "default": "1990",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_11": {
+        "label": "Keterangan",
+        "default": "Mengabdi untuk profesi.",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "bagian_utama_12": {
+        "label": "Keterangan",
+        "default": "Bergerak untuk keadilan.",
+        "type": "text",
+        "group": "Bagian utama"
+      },
+      "layanan_untuk_anggota_1": {
+        "label": "Keterangan",
+        "default": "Lebih dekat dengan AAI",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_2": {
+        "label": "Judul bagian",
+        "default": "Layanan untuk anggota.",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_3": {
+        "label": "Teks tautan",
+        "default": "Panduan keanggotaan",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_4": {
+        "label": "Judul subbagian",
+        "default": "Daftar anggota",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_5": {
+        "label": "Paragraf · Layanan untuk anggota.",
+        "default": "Ajukan keanggotaan baru atau daftarkan kembali NIA lama.",
+        "type": "textarea",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_6": {
+        "label": "Keterangan",
+        "default": "Mulai pendaftaran",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_7": {
+        "label": "Judul subbagian",
+        "default": "Verifikasi kartu",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_8": {
+        "label": "Paragraf · Layanan untuk anggota.",
+        "default": "Periksa identitas profesi melalui nomor kartu anggota.",
+        "type": "textarea",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_9": {
+        "label": "Keterangan",
+        "default": "Periksa keanggotaan",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_10": {
+        "label": "Judul subbagian",
+        "default": "Pendidikan profesi",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_11": {
+        "label": "Paragraf · Layanan untuk anggota.",
+        "default": "Kenali program pendidikan dan pelatihan advokat.",
+        "type": "textarea",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_12": {
+        "label": "Keterangan",
+        "default": "Jelajahi pendidikan",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_13": {
+        "label": "Judul subbagian",
+        "default": "Direktori anggota",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_14": {
+        "label": "Paragraf · Layanan untuk anggota.",
+        "default": "Temukan rekan sejawat melalui portal anggota.",
+        "type": "textarea",
+        "group": "Layanan untuk anggota"
+      },
+      "layanan_untuk_anggota_15": {
+        "label": "Keterangan",
+        "default": "Temukan anggota",
+        "type": "text",
+        "group": "Layanan untuk anggota"
+      },
+      "profil_organisasi_1": {
+        "label": "Gambar",
+        "default": "court.webp",
+        "type": "image",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_2": {
+        "label": "Deskripsi gambar",
+        "default": "Arsitektur pilar yang melambangkan keteguhan hukum",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_3": {
+        "label": "Teks penekanan",
+        "default": "Officium Nobile",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_4": {
+        "label": "Keterangan",
+        "default": "Menjaga kehormatan profesi",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_5": {
+        "label": "Keterangan",
+        "default": "Mengenal organisasi",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_6": {
+        "label": "Judul bagian",
+        "default": "Profesi yang mulia.",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_7": {
+        "label": "Judul bagian",
+        "default": "Tanggung jawab bersama.",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_8": {
+        "label": "Paragraf · Tanggung jawab bersama.",
+        "default": "Sejak berdiri di Jakarta pada 27 Juli 1990, AAI menjadi ruang kebersamaan bagi advokat. Kami menghimpun semangat untuk menjaga martabat profesi dan memperjuangkan kebenaran serta keadilan.",
+        "type": "textarea",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_9": {
+        "label": "Teks penekanan",
+        "default": "1990",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_10": {
+        "label": "Keterangan",
+        "default": "Awal perjalanan AAI",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_11": {
+        "label": "Teks penekanan",
+        "default": "84",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_12": {
+        "label": "Keterangan",
+        "default": "DPC dalam profil organisasi",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_13": {
+        "label": "Teks tautan",
+        "default": "Tentang organisasi",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_14": {
+        "label": "Keterangan",
+        "default": "Mengacu pada",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_15": {
+        "label": "Alamat tautan eksternal",
+        "default": "https://aaion.id/organisation/",
+        "type": "url",
+        "group": "Profil organisasi"
+      },
+      "profil_organisasi_16": {
+        "label": "Teks tautan",
+        "default": "profil organisasi AAI",
+        "type": "text",
+        "group": "Profil organisasi"
+      },
+      "pendidikan_dan_profesi_1": {
+        "label": "Keterangan",
+        "default": "Pendidikan & pengembangan profesi",
+        "type": "text",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_2": {
+        "label": "Judul bagian",
+        "default": "Terus belajar.",
+        "type": "text",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_3": {
+        "label": "Teks miring",
+        "default": "Semakin berintegritas.",
+        "type": "text",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_4": {
+        "label": "Paragraf · Terus belajar.",
+        "default": "Kenali Pendidikan Profesi Advokat dan temukan informasi pendidikan AAI untuk mendukung perjalanan Anda di dunia hukum.",
+        "type": "textarea",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_5": {
+        "label": "Teks tautan",
+        "default": "Jelajahi pendidikan",
+        "type": "text",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_6": {
+        "label": "Teks tautan",
+        "default": "Tanya sekretariat",
+        "type": "text",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_7": {
+        "label": "Paragraf · Terus belajar.",
+        "default": "Informasi angkatan dan jadwal terbaru dapat dikonfirmasi melalui sekretariat.",
+        "type": "textarea",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_8": {
+        "label": "Gambar",
+        "default": "library.webp",
+        "type": "image",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_9": {
+        "label": "Deskripsi gambar",
+        "default": "Buku-buku hukum sebagai ilustrasi pembelajaran profesi",
+        "type": "text",
+        "group": "Pendidikan dan profesi"
+      },
+      "pendidikan_dan_profesi_10": {
+        "label": "Keterangan",
+        "default": "Pengetahuan yang berkembang. Profesi yang bermartabat.",
+        "type": "text",
+        "group": "Pendidikan dan profesi"
+      },
+      "publikasi_di_beranda_1": {
+        "label": "Keterangan",
+        "default": "Publikasi & wawasan",
+        "type": "text",
+        "group": "Publikasi di beranda"
+      },
+      "publikasi_di_beranda_2": {
+        "label": "Judul bagian",
+        "default": "Ruang informasi AAI.",
+        "type": "text",
+        "group": "Publikasi di beranda"
+      },
+      "publikasi_di_beranda_3": {
+        "label": "Teks tautan",
+        "default": "Semua publikasi",
+        "type": "text",
+        "group": "Publikasi di beranda"
+      },
+      "ajakan_keanggotaan_1": {
+        "label": "Keterangan",
+        "default": "Tumbuh bersama, mengabdi bersama",
+        "type": "text",
+        "group": "Ajakan keanggotaan"
+      },
+      "ajakan_keanggotaan_2": {
+        "label": "Judul bagian",
+        "default": "Menjadi bagian dari",
+        "type": "text",
+        "group": "Ajakan keanggotaan"
+      },
+      "ajakan_keanggotaan_3": {
+        "label": "Judul bagian",
+        "default": "keluarga besar AAI.",
+        "type": "text",
+        "group": "Ajakan keanggotaan"
+      },
+      "ajakan_keanggotaan_4": {
+        "label": "Paragraf · keluarga besar AAI.",
+        "default": "Temukan informasi keanggotaan, kenali alur pendaftaran, dan terhubung dengan rekan seprofesi.",
+        "type": "textarea",
+        "group": "Ajakan keanggotaan"
+      },
+      "ajakan_keanggotaan_5": {
+        "label": "Teks tautan",
+        "default": "Kenali keanggotaan",
+        "type": "text",
+        "group": "Ajakan keanggotaan"
+      },
+      "ajakan_keanggotaan_6": {
+        "label": "Teks tautan",
+        "default": "Hubungi sekretariat",
+        "type": "text",
+        "group": "Ajakan keanggotaan"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "AAI Officium Nobile — Asosiasi Advokat Indonesia",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "organisasi": {
+    "label": "Organisasi",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Keterangan",
+        "default": "Tentang organisasi",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Judul utama",
+        "default": "Tentang organisasi",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_3": {
+        "label": "Paragraf",
+        "default": "Mengenal Asosiasi Advokat Indonesia Officium Nobile dan semangat di balik perjalanannya.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Gambar",
+        "default": "court.webp",
+        "type": "image",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_2": {
+        "label": "Deskripsi gambar",
+        "default": "Pilar bangunan yang melambangkan keteguhan hukum",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_3": {
+        "label": "Keterangan",
+        "default": "Officium Nobile",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_4": {
+        "label": "Judul bagian",
+        "default": "Menjaga martabat, memperjuangkan keadilan.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_5": {
+        "label": "Paragraf · Menjaga martabat, memperjuangkan keadilan.",
+        "default": "Asosiasi Advokat Indonesia berdiri di Jakarta pada 27 Juli 1990. AAI menghimpun advokat dari berbagai daerah dalam sebuah organisasi profesi yang berkomitmen pada hukum, kebenaran, dan keadilan.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_6": {
+        "label": "Judul subbagian",
+        "default": "Integritas profesi",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_7": {
+        "label": "Paragraf · Menjaga martabat, memperjuangkan keadilan.",
+        "default": "Menempatkan kehormatan profesi dalam setiap langkah pengabdian.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_8": {
+        "label": "Judul subbagian",
+        "default": "Pengembangan diri",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_9": {
+        "label": "Paragraf · Menjaga martabat, memperjuangkan keadilan.",
+        "default": "Menguatkan kompetensi melalui pembelajaran dan pendidikan profesi.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_10": {
+        "label": "Judul subbagian",
+        "default": "Kebersamaan",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_11": {
+        "label": "Paragraf · Menjaga martabat, memperjuangkan keadilan.",
+        "default": "Membangun hubungan antarsejawat melalui organisasi pusat dan cabang.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_12": {
+        "label": "Judul bagian",
+        "default": "Kepengurusan pusat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_13": {
+        "label": "Paragraf · Kepengurusan pusat",
+        "default": "Dewan Pimpinan Pusat dan Dewan Pimpinan Cabang menghubungkan anggota dengan kegiatan organisasi. Berikut jajaran pengurus inti periode 2022–2027 yang tercantum pada situs AAI.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_14": {
+        "label": "Keterangan",
+        "default": "Ketua Umum",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_15": {
+        "label": "Teks penekanan",
+        "default": "Dr. Palmer Situmorang, S.H., M.H.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_16": {
+        "label": "Keterangan",
+        "default": "Sekretaris Jenderal",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_17": {
+        "label": "Teks penekanan",
+        "default": "Dr. Hendri Donal, S.H., M.H.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_18": {
+        "label": "Keterangan",
+        "default": "Bendahara Umum",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_19": {
+        "label": "Teks penekanan",
+        "default": "Anita Lie, S.H.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_20": {
+        "label": "Keterangan",
+        "default": "Ketua Dewan Penasihat Pusat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_21": {
+        "label": "Teks penekanan",
+        "default": "Dr. KPHA. Tjandra Sridjaja P., S.H., M.H.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_22": {
+        "label": "Paragraf · Kepengurusan pusat",
+        "default": "Rujukan:",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_23": {
+        "label": "Alamat tautan eksternal",
+        "default": "https://aaion.id/organisation/",
+        "type": "url",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_24": {
+        "label": "Teks tautan",
+        "default": "struktur kepengurusan AAI periode 2022–2027",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_25": {
+        "label": "Judul bagian",
+        "default": "Terhubung melalui cabang",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_26": {
+        "label": "Paragraf · Terhubung melalui cabang",
+        "default": "Profil organisasi AAI mencantumkan 84 Dewan Pimpinan Cabang di Indonesia. Hubungi sekretariat untuk memperoleh informasi DPC dan kontak cabang yang sesuai dengan wilayah Anda.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_27": {
+        "label": "Teks tautan",
+        "default": "Perjalanan AAI",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_28": {
+        "label": "Teks tautan",
+        "default": "Informasi cabang",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Tentang organisasi | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "keanggotaan": {
+    "label": "Keanggotaan",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Keterangan",
+        "default": "Keanggotaan",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Judul utama",
+        "default": "Keanggotaan",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_3": {
+        "label": "Paragraf",
+        "default": "Panduan bagi calon anggota dan advokat yang telah memiliki NIA.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Judul bagian",
+        "default": "Mendaftar melalui DPC",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_2": {
+        "label": "Paragraf · Mendaftar melalui DPC",
+        "default": "Pilih DPC sesuai domisili atau cabang terdekat. Anggota lama dapat mencantumkan NIA yang telah dimiliki. Untuk calon anggota baru, siapkan dua referensi dari anggota AAI.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_3": {
+        "label": "Judul bagian",
+        "default": "Dokumen yang dipersiapkan",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_4": {
+        "label": "Butir daftar · Dokumen yang dipersiapkan",
+        "default": "Identitas, riwayat hidup, dan foto profil formal.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_5": {
+        "label": "Butir daftar · Dokumen yang dipersiapkan",
+        "default": "Ijazah Sarjana Hukum serta dokumen pengangkatan dan sumpah advokat.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_6": {
+        "label": "Butir daftar · Dokumen yang dipersiapkan",
+        "default": "Bukti pembayaran iuran sesuai petunjuk sekretariat.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_7": {
+        "label": "Judul bagian",
+        "default": "Verifikasi dan kartu",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_8": {
+        "label": "Paragraf · Verifikasi dan kartu",
+        "default": "Setelah peninjauan awal, anggota melengkapi profil dan berkas. Verifikasi akhir memerlukan profil dan dokumen lengkap serta pemeriksaan pembayaran. Anggota yang terverifikasi dapat melihat kartu dan membagikan tautan profil profesinya.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_9": {
+        "label": "Teks tautan",
+        "default": "Mulai pendaftaran",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_10": {
+        "label": "Teks tautan",
+        "default": "Masuk portal",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Keanggotaan | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "pendidikan": {
+    "label": "Pendidikan",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Judul halaman",
+        "default": "Pendidikan profesi",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Deskripsi pembuka",
+        "default": "Program pendidikan dan sumber informasi untuk calon advokat.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Gambar",
+        "default": "library.webp",
+        "type": "image",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_2": {
+        "label": "Deskripsi gambar",
+        "default": "Rak buku perpustakaan",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_3": {
+        "label": "Judul bagian",
+        "default": "Pendidikan Profesi Advokat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_4": {
+        "label": "Paragraf · Pendidikan Profesi Advokat",
+        "default": "AAI menyelenggarakan Pendidikan Profesi Advokat (PPA) bersama perguruan tinggi. Hubungi sekretariat untuk informasi angkatan baru.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_5": {
+        "label": "Judul bagian",
+        "default": "Arsip angkatan",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_6": {
+        "label": "Paragraf · Arsip angkatan",
+        "default": "Arsip angkatan belum tersedia.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_7": {
+        "label": "Teks tautan",
+        "default": "Hubungi sekretariat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Pendidikan profesi | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "klinik": {
+    "label": "Klinik Hukum",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Keterangan",
+        "default": "Klinik hukum",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Judul utama",
+        "default": "Klinik hukum",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_3": {
+        "label": "Paragraf",
+        "default": "Terhubung dengan sekretariat untuk memperoleh informasi layanan dan pendampingan hukum.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Keterangan",
+        "default": "Akses informasi hukum",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_2": {
+        "label": "Judul bagian",
+        "default": "Awali dengan informasi yang tepat.",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_3": {
+        "label": "Paragraf · Awali dengan informasi yang tepat.",
+        "default": "Sampaikan kebutuhan Anda kepada sekretariat DPP AAI untuk mengetahui jalur layanan hukum yang tersedia. Tim sekretariat dapat memberikan arahan mengenai kontak dan prosedur yang sesuai.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_4": {
+        "label": "Judul subbagian",
+        "default": "Email sekretariat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_5": {
+        "label": "Paragraf · Awali dengan informasi yang tepat.",
+        "default": "Kirimkan pertanyaan umum mengenai informasi dan prosedur layanan.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_6": {
+        "label": "Judul subbagian",
+        "default": "Hubungi AAI",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_7": {
+        "label": "Paragraf · Awali dengan informasi yang tepat.",
+        "default": "Tanyakan informasi layanan melalui kontak WhatsApp yang tertera pada situs AAI.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_8": {
+        "label": "Alamat tautan eksternal",
+        "default": "https://api.whatsapp.com/send?phone=6281809871892",
+        "type": "url",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_9": {
+        "label": "Teks tautan",
+        "default": "Buka WhatsApp AAI",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_10": {
+        "label": "Teks tautan",
+        "default": "Alamat sekretariat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Klinik hukum | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "publikasi": {
+    "label": "Publikasi",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Judul halaman",
+        "default": "Publikasi & panduan",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Deskripsi pembuka",
+        "default": "Informasi organisasi, pendidikan, dan layanan untuk anggota AAI.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Paragraf",
+        "default": "Belum ada publikasi dalam kategori ini.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Publikasi & panduan | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "kontak": {
+    "label": "Kontak",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Keterangan",
+        "default": "Kontak sekretariat",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Judul utama",
+        "default": "Kontak sekretariat",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_3": {
+        "label": "Paragraf",
+        "default": "Hubungi Dewan Pimpinan Pusat Asosiasi Advokat Indonesia.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Judul bagian",
+        "default": "Sekretariat DPP AAI",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_2": {
+        "label": "Keterangan",
+        "default": "Gran Rubina Business Park, Lantai 20, Suite A",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_3": {
+        "label": "Keterangan",
+        "default": "Kawasan Rasuna Epicentrum, Jl. HR. Rasuna Said Kav. C-22",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_4": {
+        "label": "Keterangan",
+        "default": "Jakarta Selatan 12940",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_5": {
+        "label": "Teks tautan",
+        "default": "Kirim email",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_6": {
+        "label": "Alamat tautan eksternal",
+        "default": "https://www.google.com/maps/search/?api=1&query=Gran+Rubina+Business+Park+Jakarta",
+        "type": "url",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_7": {
+        "label": "Teks tautan",
+        "default": "Lihat peta",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "email": {
+        "label": "Email sekretariat",
+        "default": "info@aaion.id",
+        "type": "email",
+        "group": "Kontak bersama"
+      },
+      "phone_label": {
+        "label": "Nomor telepon yang tampil",
+        "default": "021 2911 8888",
+        "type": "text",
+        "group": "Kontak bersama"
+      },
+      "phone_number": {
+        "label": "Nomor telepon untuk panggilan",
+        "default": "+622129118888",
+        "type": "phone",
+        "group": "Kontak bersama"
+      },
+      "footer_address": {
+        "label": "Alamat singkat di footer",
+        "default": "Gran Rubina Business Park\nLantai 20, Suite A\nJakarta Selatan 12940",
+        "type": "textarea",
+        "group": "Kontak bersama"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Kontak sekretariat | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "bantuan": {
+    "label": "Pusat Bantuan",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Keterangan",
+        "default": "Pusat bantuan",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Judul utama",
+        "default": "Pusat bantuan",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_3": {
+        "label": "Paragraf",
+        "default": "Jawaban untuk pertanyaan seputar pendaftaran, profil, dan kartu anggota.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Judul bagian",
+        "default": "Pertanyaan anggota",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_2": {
+        "label": "Pertanyaan",
+        "default": "Apa perbedaan pendaftaran anggota baru dan lama?",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_3": {
+        "label": "Paragraf · Pertanyaan anggota",
+        "default": "Anggota lama menyertakan NIA yang sudah dimiliki. Calon anggota baru memilih DPC setempat dan melengkapi dua referensi anggota AAI.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_4": {
+        "label": "Pertanyaan",
+        "default": "Apa yang terjadi setelah pendaftaran?",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_5": {
+        "label": "Paragraf · Pertanyaan anggota",
+        "default": "Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil, berkas pendukung, dan bukti pembayaran.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_6": {
+        "label": "Pertanyaan",
+        "default": "Kapan kartu anggota bisa dilihat?",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_7": {
+        "label": "Paragraf · Pertanyaan anggota",
+        "default": "Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pemeriksaan pembayaran merupakan bagian tersendiri dalam proses ini.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_8": {
+        "label": "Pertanyaan",
+        "default": "Informasi apa yang tampil saat QR dipindai?",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_9": {
+        "label": "Paragraf · Pertanyaan anggota",
+        "default": "Halaman verifikasi menampilkan identitas profesi yang diizinkan untuk dibagikan. Nomor KTP, alamat rumah, dokumen, dan bukti pembayaran termasuk data terbatas.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_10": {
+        "label": "Pertanyaan",
+        "default": "Bagaimana mengakses akun anggota lama?",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_11": {
+        "label": "Paragraf · Pertanyaan anggota",
+        "default": "Buka Portal Anggota dan pilih Aktivasi akun lama. Tautan aktivasi dikirim ke email yang tercatat pada data keanggotaan.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_12": {
+        "label": "Teks tautan",
+        "default": "Kontak sekretariat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Pusat bantuan | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  },
+  "privasi": {
+    "label": "Privasi Data",
+    "fields": {
+      "pembuka_halaman_1": {
+        "label": "Judul halaman",
+        "default": "Privasi data",
+        "type": "text",
+        "group": "Pembuka halaman"
+      },
+      "pembuka_halaman_2": {
+        "label": "Deskripsi pembuka",
+        "default": "Informasi yang digunakan oleh portal anggota AAI.",
+        "type": "textarea",
+        "group": "Pembuka halaman"
+      },
+      "isi_halaman_1": {
+        "label": "Judul bagian",
+        "default": "Verifikasi kartu",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_2": {
+        "label": "Paragraf · Verifikasi kartu",
+        "default": "Verifikasi lewat NIA lengkap atau QR kartu menampilkan nama dan status bagi anggota yang mengizinkan verifikasi. Anggota terverifikasi dapat mengubah pilihan tersebut di portal.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_3": {
+        "label": "Judul bagian",
+        "default": "Direktori anggota",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_4": {
+        "label": "Paragraf · Direktori anggota",
+        "default": "Direktori menampilkan nama dan kota anggota yang mengizinkan pencantuman. Akses tersedia untuk anggota terverifikasi dan petugas sekretariat.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_5": {
+        "label": "Judul bagian",
+        "default": "Profil dan berkas",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_6": {
+        "label": "Paragraf · Profil dan berkas",
+        "default": "Foto, data kontak, dokumen dan bukti iuran hanya dapat diakses oleh pemilik akun dan petugas sekretariat untuk menjalankan layanan keanggotaan.",
+        "type": "textarea",
+        "group": "Isi halaman"
+      },
+      "isi_halaman_7": {
+        "label": "Teks tautan",
+        "default": "Hubungi sekretariat",
+        "type": "text",
+        "group": "Isi halaman"
+      },
+      "browser_title": {
+        "label": "Judul di tab browser",
+        "default": "Privasi data | AAI Officium Nobile",
+        "type": "text",
+        "group": "Info halaman"
+      },
+      "meta_description": {
+        "label": "Deskripsi untuk mesin pencari",
+        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "type": "textarea",
+        "group": "Info halaman"
+      }
+    }
+  }
+}

@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Membership;
+use App\Services\LegacyAai;
+use App\Services\PrivateDocument;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+class MemberController extends Controller
+{
+    public function dashboard(Request $request)
+    {
+        return to_route($request->user()->staff ? 'sekretariat' : 'anggota');
+    }
+
+    public function show(Request $request, LegacyAai $legacy)
+    {
+        $member = $request->user()->membership()->firstOrFail();
+
+        return view('portal.member', [
+            'member' => $member,
+            'cities' => $member->editable() ? $legacy->cityNames() : collect(),
+            'payments' => $member->payments()->latest('id')->get(),
+            'hasLegacyPhoto' => ! $member->photo && $member->legacy_id && $legacy->photo($member->legacy_id),
+        ]);
+    }
+
+    public function profile(Request $request, LegacyAai $legacy)
+    {
+        $data = $request->validate([
+            'city' => ['required', 'string', 'max:100'],
+            'oath_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'oath_location' => ['required', 'string', 'max:150'],
+            'office' => ['nullable', 'string', 'max:200'],
+            'reference_one' => ['nullable', 'string', 'max:150'],
+            'reference_two' => ['nullable', 'string', 'different:reference_one', 'max:150'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'identity' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'diploma' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'oath_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+        ]);
+        if (! $legacy->cityNames()->containsStrict($data['city'])) {
+            throw ValidationException::withMessages(['city' => 'Pilih kota atau kabupaten dari daftar.']);
+        }
+
+        $fileFields = ['photo', 'identity', 'diploma', 'oath_document'];
+        $data = Arr::except($data, $fileFields);
+        $this->withUploads($request, $fileFields, function (Membership $member, array $uploads) use ($data) {
+            abort_unless($member->editable(), 409, 'Profil sedang ditinjau.');
+            $previous = $member->only(array_keys($uploads));
+            $member->update(array_replace($data, $uploads));
+
+            return array_filter($previous);
+        });
+
+        return back()->with('status', 'Profil telah disimpan.');
+    }
+
+    public function proof(Request $request)
+    {
+        $request->validate(['proof' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192']]);
+
+        $this->withUploads($request, ['proof'], function (Membership $member, array $uploads) {
+            $latest = $member->payments()->latest('id')->first();
+            if ((! $member->editable() && ! in_array($member->stage, ['review', 'verified'], true))
+                || $latest?->status === 'pending' || ($latest?->status === 'paid' && $member->stage !== 'verified')) {
+                throw ValidationException::withMessages(['proof' => 'Bukti belum dapat ditambahkan pada tahap ini.']);
+            }
+
+            $member->payments()->create(['proof' => $uploads['proof']]);
+
+            return [];
+        });
+
+        return back()->with('status', 'Bukti pembayaran dikirim ke sekretariat.');
+    }
+
+    public function submit(Request $request)
+    {
+        DB::transaction(function () use ($request) {
+            $member = $request->user()->membership()->lockForUpdate()->firstOrFail();
+            abort_unless($member->editable(), 409, 'Pengajuan sudah diproses.');
+
+            if (! $member->complete() || ! $member->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
+                throw ValidationException::withMessages(['profile' => 'Lengkapi profil, referensi yang diperlukan, dokumen wajib, dan bukti iuran.']);
+            }
+
+            $member->update(['stage' => 'review', 'note' => null]);
+        });
+
+        return back()->with('status', 'Pengajuan verifikasi dikirim.');
+    }
+
+    public function visibility(Request $request)
+    {
+        $member = $request->user()->membership()->firstOrFail();
+        abort_unless($member->stage === 'verified', 403);
+        $member->update(['directory_visible' => $request->boolean('directory_visible')]);
+
+        return back()->with('status', 'Pengaturan direktori dan verifikasi telah disimpan.');
+    }
+
+    public function file(Request $request, LegacyAai $legacy, PrivateDocument $preview, Membership $member, string $kind)
+    {
+        abort_unless($request->user()->staff || $member->user_id === $request->user()->id, 404);
+        abort_unless(in_array($kind, ['photo', 'identity', 'diploma', 'oath_document'], true), 404);
+
+        if ($kind === 'photo') {
+            $path = $member->photo ? Storage::disk('local')->path($member->photo) : ($member->legacy_id ? $legacy->photo($member->legacy_id) : null);
+            abort_unless($path && is_file($path) && in_array(mime_content_type($path), ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+            return response()->file($path);
+        }
+
+        $labels = ['identity' => 'Identitas', 'diploma' => 'Ijazah', 'oath_document' => 'Dokumen sumpah'];
+        $path = $member->getAttribute($kind);
+        abort_unless($path, 404);
+
+        return $preview->open($request, Storage::disk('local')->path($path), $labels[$kind],
+            $kind.'.'.pathinfo($path, PATHINFO_EXTENSION), $request->user()->staff ? route('staff.show', $member) : route('anggota'));
+    }
+
+    public function directory(Request $request, LegacyAai $legacy)
+    {
+        $user = $request->user();
+        abort_unless($user->staff || $user->membership?->stage === 'verified', 403, 'Direktori tersedia setelah keanggotaan terverifikasi.');
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:80']]);
+        $query = $data['q'] ?? '';
+        $results = collect();
+
+        if (mb_strlen($query) >= 3) {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
+            $members = Membership::with('user')
+                ->where('stage', 'verified')->where('directory_visible', true)
+                ->where(fn ($builder) => $builder->whereRaw("city LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('user', fn ($users) => $users->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])))
+                ->limit(25)->get();
+            $results = $members->map(fn (Membership $member) => ['name' => $member->user->name, 'city' => $member->city]);
+
+            $records = $legacy->approved()->where('_um_verified', 'verified')
+                ->where(fn ($builder) => $builder->whereNull('hide_in_members')->orWhereIn('hide_in_members', ['', 'a:0:{}']))
+                ->whereNotIn('ID', Membership::whereNotNull('legacy_id')->pluck('legacy_id')->all())
+                ->where(fn ($builder) => $builder->whereRaw("display_name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("full_name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("user_card_name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("user_address_office_city LIKE ? ESCAPE '!'", [$pattern]))
+                ->limit(25)->get(['user_card_name', 'full_name', 'display_name', 'user_address_office_city']);
+            $results = $results->concat($records->map(fn ($record) => ['name' => $legacy->name($record), 'city' => $record->user_address_office_city]))
+                ->sortBy('name')->take(25);
+        }
+
+        return view('portal.directory', compact('query', 'results'));
+    }
+
+    private function withUploads(Request $request, array $fields, Closure $operation): void
+    {
+        $uploads = [];
+        $disk = Storage::disk('local');
+        try {
+            foreach ($fields as $field) {
+                if ($request->hasFile($field)) {
+                    $file = $request->file($field);
+                    $path = $disk->putFile('members/'.$request->user()->id, $file);
+                    abort_unless($path, 503, 'Berkas gagal disimpan.');
+                    $uploads[$field] = $path;
+                }
+            }
+
+            $previous = DB::transaction(function () use ($request, $operation, $uploads) {
+                $member = $request->user()->membership()->lockForUpdate()->firstOrFail();
+
+                return $operation($member, $uploads);
+            });
+        } catch (Throwable $error) {
+            $disk->delete(array_values($uploads));
+            throw $error;
+        }
+
+        $disk->delete(array_values($previous));
+    }
+}

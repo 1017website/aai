@@ -1,0 +1,13 @@
+@extends('layouts.site')
+@section('title', 'Aktivasi akun lama | AAI Officium Nobile')
+@section('content')
+@include('partials.heading', ['title' => 'Aktivasi akun lama', 'description' => 'Tautan aktivasi dikirim ke email yang tercatat pada keanggotaan.'])
+<section class="content-section shell"><div class="form-card verification">
+    @include('partials.feedback')
+    <form class="stack" method="post" action="{{ route('activation.send') }}">
+        @csrf
+        <label class="field">Nomor Induk Anggota<input name="nia" required maxlength="80" autocomplete="off"></label>
+        <div class="actions"><button class="btn btn-dark" type="submit">Kirim tautan aktivasi</button><a class="textlink" href="{{ route('kontak') }}">Email lama sudah tidak bisa diakses?</a></div>
+    </form>
+</div></section>
+@endsection

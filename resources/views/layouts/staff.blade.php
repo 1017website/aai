@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Sekretariat AAI')</title>
+    <link rel="icon" href="{{ asset('aai/assets/aai-logo.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ asset('aai/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('aai/theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('aai/laravel.css') }}">
+    <link rel="stylesheet" href="{{ asset('aai/staff.css') }}">
+    @stack('scripts')
+</head>
+<body class="staff-shell{{ request()->routeIs('staff.cms.*') ? ' staff-cms' : '' }}">
+    <a class="skip" href="#isi">Langsung ke isi</a>
+    <aside class="staff-sidebar">
+        <a href="{{ route('sekretariat') }}" class="staff-brand">
+            <img src="{{ asset('aai/assets/aai-logo.svg') }}" width="40" height="40" alt="">
+            <span><strong>Sekretariat</strong><small>AAI Officium Nobile</small></span>
+        </a>
+        @php
+            $tab = request()->routeIs('staff.show') ? request()->query('dari') : null;
+            $menu = [
+                ['sekretariat', 'Ringkasan', request()->routeIs('sekretariat')],
+                ['staff.applications', 'Pengajuan', request()->routeIs('staff.applications') || (request()->routeIs('staff.show') && !in_array($tab, ['iuran', 'anggota'], true))],
+                ['staff.members', 'Anggota', request()->routeIs('staff.members', 'staff.members.legacy.*') || $tab === 'anggota'],
+                ['staff.dues', 'Iuran', request()->routeIs('staff.dues') || $tab === 'iuran'],
+                ['staff.cms.index', 'CMS Situs', request()->routeIs('staff.cms.*')],
+            ];
+        @endphp
+        <nav class="staff-nav" aria-label="Menu sekretariat">
+            @foreach ($menu as [$route, $label, $active])
+                <a href="{{ route($route) }}" @if ($active) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+        </nav>
+        <div class="staff-sidebar-footer">
+            <a href="{{ route('beranda') }}" class="staff-public">Lihat situs AAI <span aria-hidden="true">↗</span></a>
+            <form method="post" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="staff-public">Keluar</button>
+            </form>
+        </div>
+    </aside>
+    <main id="isi" class="staff-main" tabindex="-1">
+        @yield('content')
+    </main>
+    @include('partials.document-dialog')
+</body>
+</html>

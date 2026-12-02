@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class LegacyAai
+{
+    private function members(): Builder
+    {
+        return DB::connection('legacy')->table('aaion_all_fields');
+    }
+
+    public function approved(): Builder
+    {
+        return $this->members()->where('account_status', 'approved');
+    }
+
+    public function activatable(): Builder
+    {
+        return $this->members()->whereIn('account_status', ['approved', 'awaiting_admin_review']);
+    }
+
+    public function numberMatches(string $number): Builder
+    {
+        $exact = strtoupper(bin2hex($number));
+
+        return $this->members()->where(function (Builder $query) use ($exact) {
+            $query->whereRaw('HEX(UPPER(TRIM(user_member_id))) = ?', [$exact])
+                ->orWhereRaw('HEX(UPPER(TRIM(_user_member_id))) = ?', [$exact]);
+        });
+    }
+
+    public function number(object $record): ?string
+    {
+        foreach ([$record->_user_member_id, $record->user_member_id] as $value) {
+            $number = self::normalize((string) $value);
+            if ($number && preg_match('/[0-9]/', $number) && mb_strlen($number) <= 80
+                && ! $this->numberMatches($number)->where('ID', '<>', $record->ID)->exists()) {
+                return $number;
+            }
+        }
+
+        return null;
+    }
+
+    public static function normalize(string $value): string
+    {
+        return mb_strtoupper(trim($value));
+    }
+
+    public function name(object $record): string
+    {
+        foreach ([$record->user_card_name, $record->full_name, $record->display_name] as $value) {
+            if (trim((string) $value) !== '') {
+                return trim($value);
+            }
+        }
+
+        return 'Anggota AAI';
+    }
+
+    public function expiry(object $record): ?Carbon
+    {
+        $value = trim((string) $record->user_expiry_date);
+
+        return preg_match('/^\d{10}$/D', $value)
+            ? Carbon::createFromTimestamp((int) $value, 'Asia/Jakarta')->startOfDay()
+            : null;
+    }
+
+    public function hidden(object $record): bool
+    {
+        return ! in_array($record->hide_in_members, [null, '', 'a:0:{}'], true);
+    }
+
+    public function cityNames(): Collection
+    {
+        return DB::connection('legacy')->table('city_code')->distinct()->orderBy('city')->pluck('city');
+    }
+
+    public function programs(): Collection
+    {
+        return DB::connection('legacy')->table('ppa')
+            ->select('ppa_id', 'ppa_title', 'ppa_year', 'ppa_city', 'ppa_university', 'ppa_time', 'ppa_description')
+            ->orderByDesc('ppa_year')->orderByDesc('ppa_id')->get();
+    }
+
+    public function photo(int $id, ?string $name = null, bool $thumbnail = false): ?string
+    {
+        $name ??= $this->members()->where('ID', $id)->value('profile_photo');
+        if (! $name || ! preg_match('/\Aprofile_photo(?:-[A-Za-z0-9_.-]+)?\.(?:jpe?g|png|webp)\z/i', $name)) {
+            return null;
+        }
+
+        $original = $this->archiveFile($id, $name);
+        if (! $thumbnail || ! $original) {
+            return $original;
+        }
+
+        $variant = pathinfo($name, PATHINFO_FILENAME).'-80x80.'.pathinfo($name, PATHINFO_EXTENSION);
+
+        return $this->archiveFile($id, $variant) ?? $original;
+    }
+
+    public function archiveFile(int $id, ?string $name): ?string
+    {
+        $configured = config('aai.legacy_photos');
+        $root = $configured ? realpath($configured) : false;
+        if (! $root || ! $name || ! preg_match('/\A[A-Za-z0-9_-][A-Za-z0-9_. -]*\.(?:jpe?g|png|webp|pdf)\z/i', $name)) {
+            return null;
+        }
+
+        $directory = rtrim($root, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$id;
+        if (realpath($directory) !== $directory) {
+            return null;
+        }
+
+        $path = realpath($directory.DIRECTORY_SEPARATOR.$name);
+
+        return $path && dirname($path) === $directory && is_file($path) ? $path : null;
+    }
+}
