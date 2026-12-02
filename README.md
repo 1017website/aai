@@ -24,7 +24,7 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 
 Masuk sebagai sekretariat lalu pilih CMS Situs. Tab Halaman mengatur isi sembilan halaman publik, termasuk kontak bersama dan informasi angkatan PPA. Tab Menu navigasi mengatur nama, urutan, dan keterlihatan menu utama. Tab Artikel menampilkan artikel bawaan, draf, dan artikel terbit. Perubahan angkatan PPA disimpan sebagai penyesuaian CMS. Tabel sumber PPA tetap tersedia di database aplikasi.
 
-Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup mengatur artikel terbit, video YouTube Live, dan halaman penayangan. Berita dan siaran dapat diaktifkan terpisah. Popup berita tampil sekali per sesi tab dan bisa dibuka kembali dari bagian atas situs. YouTube Live tersedia di panel kanan bawah yang dapat diciutkan. Autoplay tanpa suara aktif secara bawaan dan bisa diubah dari tab Popup.
+Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup mengatur artikel terbit, video YouTube Live, dan halaman penayangan. Berita dan siaran dapat diaktifkan terpisah. Popup berita tampil sekali per sesi tab dan bisa dibuka kembali dari bagian atas situs. YouTube Live tersedia di panel kanan bawah yang dapat diciutkan. Autoplay tanpa suara aktif secara bawaan dan bisa diubah dari tab Popup. Pada ponsel, autoplay dimulai setelah panel dibuka.
 
 ## Pemeliharaan dari CMS
 
@@ -32,7 +32,7 @@ Di CMS Situs → Pemeliharaan, petugas dapat menjalankan php artisan migrate, ph
 
 ## Sebelum online
 
-- Atur document root ke public, APP_ENV=production, APP_DEBUG=false, APP_URL ke alamat HTTPS, dan SESSION_SECURE_COOKIE=true.
+- Atur document root ke public, APP_ENV=production, APP_DEBUG=false, APP_URL=https://aai.id pada domain produksi, dan SESSION_SECURE_COOKIE=true.
 - Konfigurasi MAIL_MAILER=smtp beserta kredensial dan alamat pengirim resmi. MAIL_MAILER=log untuk lokal menulis tautan aktivasi, konfirmasi, dan pemulihan ke storage/logs. Gunakan akun uji ketika menguji email dan unggahan.
 - Tentukan nominal iuran dan aturan NIA resmi bersama sekretariat. Simpan cadangan database aplikasi dan storage/app/private. Jaga APP_KEY produksi tetap konsisten.
 - Periksa ketepatan artikel contoh dari template, informasi sekretariat, dan pengaturan keterlihatan sebelum situs dipublikasikan.

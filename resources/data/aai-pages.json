@@ -244,19 +244,19 @@
       },
       "profil_organisasi_14": {
         "label": "Keterangan",
-        "default": "Mengacu pada",
+        "default": "Lihat",
         "type": "text",
         "group": "Profil organisasi"
       },
       "profil_organisasi_15": {
-        "label": "Alamat tautan eksternal",
-        "default": "https://aaion.id/organisation/",
-        "type": "url",
+        "label": "Tautan profil pengurus",
+        "default": "/organisasi#kepengurusan-pusat",
+        "type": "link",
         "group": "Profil organisasi"
       },
       "profil_organisasi_16": {
         "label": "Teks tautan",
-        "default": "profil organisasi AAI",
+        "default": "daftar pengurus AAI",
         "type": "text",
         "group": "Profil organisasi"
       },
@@ -532,24 +532,6 @@
       "isi_halaman_21": {
         "label": "Teks penekanan",
         "default": "Dr. KPHA. Tjandra Sridjaja P., S.H., M.H.",
-        "type": "text",
-        "group": "Isi halaman"
-      },
-      "isi_halaman_22": {
-        "label": "Paragraf · Kepengurusan pusat",
-        "default": "Rujukan:",
-        "type": "textarea",
-        "group": "Isi halaman"
-      },
-      "isi_halaman_23": {
-        "label": "Alamat tautan eksternal",
-        "default": "https://aaion.id/organisation/",
-        "type": "url",
-        "group": "Isi halaman"
-      },
-      "isi_halaman_24": {
-        "label": "Teks tautan",
-        "default": "struktur kepengurusan AAI periode 2022–2027",
         "type": "text",
         "group": "Isi halaman"
       },
@@ -952,7 +934,7 @@
       },
       "email": {
         "label": "Email sekretariat",
-        "default": "info@aaion.id",
+        "default": "info@aai.id",
         "type": "email",
         "group": "Kontak bersama"
       },

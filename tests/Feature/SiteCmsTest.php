@@ -31,9 +31,13 @@ class SiteCmsTest extends TestCase
         $this->actingAs($member)->get(route('staff.cms.index'))->assertForbidden();
         $this->put(route('staff.cms.pages.update', 'beranda'), ['copy' => $copy])->assertForbidden();
         $this->actingAs($admin)->get(route('staff.cms.index'))->assertOk()->assertSee('Tampilan umum')->assertSee('Popup');
+        $this->put(route('staff.cms.pages.update', 'beranda'), [
+            'copy' => array_replace($copy, ['profil_organisasi_15' => '//example.test']),
+        ])->assertSessionHasErrors('copy.profil_organisasi_15');
         $this->put(route('staff.cms.pages.update', 'beranda'), ['copy' => $copy])->assertSessionHasNoErrors();
         $this->get(route('beranda'))->assertOk()->assertSee('Situs AAI untuk Pengujian')
-            ->assertSee('Deskripsi halaman uji')->assertSee('Beranda <uji>')->assertDontSee('Beranda <uji>', false);
+            ->assertSee('Deskripsi halaman uji')->assertSee('Beranda <uji>')->assertDontSee('Beranda <uji>', false)
+            ->assertSee('mailto:info@aai.id')->assertSee('href="/organisasi#kepengurusan-pusat"', false);
 
         $menu = $settings->menu();
         $menu['organisasi']['label'] = 'Profil Organisasi Uji';
@@ -117,10 +121,10 @@ class SiteCmsTest extends TestCase
         $copy = app(SiteContent::class)->page('tampilan-umum');
         $copy['logo'] = 'keep';
         $copy['brand_name'] = 'Nama Bersama AAI';
-        $copy['youtube_url'] = 'https://www.youtube.com/@aaion';
+        $copy['youtube_url'] = 'https://www.youtube.com/@aai-id-uji';
         $this->actingAs($admin)->put(route('staff.cms.pages.update', 'tampilan-umum'), ['copy' => $copy])
             ->assertSessionHasNoErrors();
-        $this->get(route('beranda'))->assertSee('Nama Bersama AAI')->assertSee('https://www.youtube.com/@aaion');
+        $this->get(route('beranda'))->assertSee('Nama Bersama AAI')->assertSee('https://www.youtube.com/@aai-id-uji');
     }
 
     public function test_cms_maintenance_uses_a_staff_only_allowlist_and_deployment_switch(): void

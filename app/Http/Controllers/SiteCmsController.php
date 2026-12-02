@@ -6,6 +6,7 @@ use App\Services\LegacyAai;
 use App\Services\SiteContent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -43,6 +44,17 @@ class SiteCmsController extends Controller
             $rules['copy.'.$key] = match ($field['type']) {
                 'image' => ['required', Rule::in(['keep', ...array_keys(SiteContent::IMAGES)])],
                 'url' => ['required', 'url:http,https', 'max:2048'],
+                'link' => ['required', 'string', 'max:2048', function (string $attribute, mixed $value, \Closure $fail) {
+                    if (! is_string($value)) {
+                        return;
+                    }
+
+                    $local = str_starts_with($value, '/') && ! str_starts_with($value, '//')
+                        && ! str_contains($value, chr(92)) && ! preg_match('/[[:space:][:cntrl:]]/u', $value);
+                    if (! $local && Validator::make(['tautan' => $value], ['tautan' => 'url:http,https'])->fails()) {
+                        $fail('Gunakan tautan HTTP/HTTPS atau path halaman situs yang diawali garis miring.');
+                    }
+                }],
                 'email' => ['required', 'email', 'max:254'],
                 'phone' => ['required', 'regex:/^\+?[0-9]{6,18}$/'],
                 'textarea' => ['required', 'string', 'max:6000'],

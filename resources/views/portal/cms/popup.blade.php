@@ -16,7 +16,7 @@
                 <option value="public" @selected(old('location', $settings['location']) === 'public')>Semua halaman publik</option>
             </select></label>
         </div>
-        <p class="intro">Popup berita muncul sekali per sesi tab. Panel YouTube Live tampil di kanan bawah dan dapat diciutkan.</p>
+        <p class="intro">Popup berita muncul sekali per sesi tab. Panel YouTube Live tersedia di kanan bawah. Pada ponsel, pemutar muncul setelah pengunjung membuka panel.</p>
     </section>
     <div class="form-grid cms-popup-grid">
         <section class="panel stack">

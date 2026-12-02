@@ -157,3 +157,20 @@ button:focus-visible, summary:focus-visible { outline: 2px solid #a76520; outlin
     .live-dock { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: min(340px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
     .live-dock:not([open]) { width: min(200px, calc(100vw - 24px)); }
 }
+@media (min-width: 521px) and (max-width: 900px) {
+    .live-dock[open] { width: min(330px, calc(100vw - 36px)); }
+}
+@media (max-width: 375px) {
+    .utility .shell, .utility-actions { gap: 6px; }
+    .utility-actions a { white-space: nowrap; }
+    .utility-actions a .ico { display: none; }
+    .utility a, .utility-announcement { font-size: .72rem; }
+    .site-header .navwrap { padding-inline: 12px; gap: 6px; }
+    .site-header .brand { flex: 0 1 auto; min-width: 0; gap: 6px; }
+    .site-header .brand img { flex: 0 0 35px; width: 35px; height: 35px; }
+    .site-header .brand-names { min-width: 0; }
+    .site-header .brand-letters { font-size: 1.55rem; }
+    .site-header .brand-name { font-size: .53rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .site-header .navactions { flex: none; gap: 4px; }
+    .site-header .navactions .btn { white-space: nowrap; padding-inline: 8px; min-height: 44px; font-size: .74rem; }
+}

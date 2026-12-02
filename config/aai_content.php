@@ -25,7 +25,7 @@ return [
                     'Unggah bukti transfer sesuai petunjuk sekretariat. Setelah kelengkapan profil mencapai minimal 80 persen, pembayaran dikonfirmasi, dan permohonan verifikasi disetujui, pratinjau kartu anggota tersedia.',
                 ],
             ],
-            'source' => 'https://aaion.id/help/doc/registrasi/',
+            'source' => 'https://aai.id/keanggotaan',
         ],
         [
             'slug' => 'pendidikan-profesi-advokat',
@@ -44,7 +44,7 @@ return [
                     'Laman PPA Gelombang I memuat materi pengenalan, informasi pengajar, dan ketentuan bagi peserta pada angkatan tersebut. Untuk informasi jadwal angkatan berikutnya, hubungi sekretariat AAI.',
                 ],
             ],
-            'source' => 'https://aaion.id/ppa/',
+            'source' => 'https://aai.id/pendidikan',
         ],
         [
             'slug' => 'sejarah-aai',
@@ -63,7 +63,7 @@ return [
                     'Dari delapan cabang pada masa awal, organisasi berkembang melalui Dewan Pimpinan Pusat dan Dewan Pimpinan Cabang. Keduanya menjadi penghubung bagi advokat dalam menjalankan kegiatan organisasi dan pendidikan.',
                 ],
             ],
-            'source' => 'https://aaion.id/about/',
+            'source' => 'https://aai.id/organisasi',
         ],
     ],
 ];

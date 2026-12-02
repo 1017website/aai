@@ -27,26 +27,43 @@
     const url = frame.getAttribute('src');
     const key = 'aai:live-dock:' + dock.dataset.liveKey;
     const preview = dock.hasAttribute('data-live-preview');
+    let savedState = null;
     if (!preview) {
         try {
-            if (sessionStorage.getItem(key) === 'collapsed') {
-                dock.open = false;
-                frame.removeAttribute('src');
-            }
+            savedState = sessionStorage.getItem(key);
         } catch {
-            // Browser storage only remembers the dock state during this tab session.
+            // Storage is optional. The viewport still controls the initial state.
         }
     }
+    const compact = window.matchMedia('(max-width: 520px)');
+    dock.open = preview || (savedState === null ? !compact.matches : savedState === 'expanded');
 
-    dock.addEventListener('toggle', () => {
+    function syncPlayer() {
         if (dock.open && !frame.hasAttribute('src')) frame.src = url;
         if (!dock.open) frame.removeAttribute('src');
-        if (!preview) {
+    }
+
+    syncPlayer();
+    let changedByVisitor = false;
+    dock.querySelector('summary').addEventListener('click', () => {
+        changedByVisitor = true;
+    });
+    dock.addEventListener('toggle', () => {
+        syncPlayer();
+        if (!preview && changedByVisitor) {
+            changedByVisitor = false;
+            savedState = dock.open ? 'expanded' : 'collapsed';
             try {
-                sessionStorage.setItem(key, dock.open ? 'expanded' : 'collapsed');
+                sessionStorage.setItem(key, savedState);
             } catch {
                 // The player can still be opened or collapsed.
             }
+        }
+    });
+    compact.addEventListener('change', event => {
+        if (!preview && savedState === null) {
+            dock.open = !event.matches;
+            syncPlayer();
         }
     });
 })();

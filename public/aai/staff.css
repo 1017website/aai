@@ -85,7 +85,7 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
 @media (max-width: 1120px) {
     .staff-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     body.staff-shell { display: block; }
     .staff-sidebar { position: static; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px 8px; gap: 8px 10px; }
     .staff-brand { padding: 0; }
@@ -190,3 +190,9 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
 .cms-maintenance-row { align-items: start; padding-block: 11px; }
 .cms-maintenance-row .intro { margin: 4px 0 0; }
 .cms-maintenance-output { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; background: #f3f6f8; }
+
+.cms-maintenance-row > div { min-width: 0; }
+.cms-maintenance-row code { overflow-wrap: anywhere; }
+@media (max-width: 440px) {
+    .cms-maintenance-row { flex-direction: column; }
+}

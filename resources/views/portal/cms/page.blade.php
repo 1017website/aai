@@ -31,8 +31,8 @@
                     @elseif ($field['type'] === 'textarea')
                         <label class="field span2">{{ $field['label'] }}<textarea name="copy[{{ $key }}]" rows="3" maxlength="6000" required>{{ $value }}</textarea></label>
                     @else
-                        <label class="field {{ $field['type'] === 'url' ? 'span2' : '' }}">{{ $field['label'] }}
-                            <input name="copy[{{ $key }}]" type="{{ $field['type'] === 'phone' ? 'tel' : $field['type'] }}" value="{{ $value }}" required>
+                        <label class="field {{ in_array($field['type'], ['url', 'link'], true) ? 'span2' : '' }}">{{ $field['label'] }}
+                            <input name="copy[{{ $key }}]" type="{{ match ($field['type']) { 'phone' => 'tel', 'link' => 'text', default => $field['type'] } }}" value="{{ $value }}" required>
                         </label>
                     @endif
                 @endforeach

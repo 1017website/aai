@@ -1,4 +1,4 @@
-<details class="live-dock" open data-live-key="{{ $broadcast['id'] }}" @if ($forceOpen ?? false) data-live-preview @endif>
+<details class="live-dock" data-live-key="{{ $broadcast['id'] }}" @if ($forceOpen ?? false) open data-live-preview @endif>
     <summary class="live-dock-heading">
         <span class="live-dock-brand"><span aria-hidden="true" class="live-dock-dot"></span>YouTube Live</span>
         <span class="live-dock-toggle" aria-hidden="true">
