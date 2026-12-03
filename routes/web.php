@@ -68,6 +68,8 @@ Route::middleware(PrivatePage::class)->group(function () {
             Route::post('/anggota/pengajuan', [MemberController::class, 'submit'])->name('member.submit');
             Route::post('/anggota/privasi', [MemberController::class, 'visibility'])->name('member.visibility');
             Route::get('/direktori', [MemberController::class, 'directory'])->middleware('throttle:15,1')->name('direktori');
+            Route::get('/direktori/{source}/{id}', [MemberController::class, 'directoryDetail'])
+                ->whereIn('source', ['portal', 'arsip'])->whereNumber('id')->middleware('throttle:30,1,directory-detail')->name('direktori.show');
             Route::get('/anggota/{member}/berkas/{kind}', [MemberController::class, 'file'])->name('member.file');
             Route::get('/anggota/{member}/kartu', [CardController::class, 'print'])->name('member.card');
             Route::get('/iuran/{payment}/bukti', [StaffController::class, 'proof'])->name('payment.proof');

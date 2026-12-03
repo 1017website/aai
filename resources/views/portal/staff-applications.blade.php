@@ -6,10 +6,10 @@
 <section class="panel staff-panel">
     <form class="tabletools staff-filters" method="get" action="{{ route('staff.applications') }}">
         <label class="field">Nama, NIA, atau kota<input type="search" name="q" maxlength="100" value="{{ $query }}"></label>
-        <label class="field">Status pengajuan<select name="stage">
+        <x-searchable-select id="application-stage" name="stage" label="Status pengajuan" placeholder="Cari status">
             <option value="">Semua status</option>
             @foreach (config('aai.stages') as $key => $label)<option value="{{ $key }}" @selected($key === $stage)>{{ $label }}</option>@endforeach
-        </select></label>
+        </x-searchable-select>
         <button class="btn btn-dark" type="submit">Terapkan</button>
         @if ($stage || $query)<a class="btn btn-line" href="{{ route('staff.applications') }}">Atur ulang</a>@endif
     </form>

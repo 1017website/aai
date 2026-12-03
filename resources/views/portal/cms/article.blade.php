@@ -15,12 +15,12 @@
     @if ($article) @method('PUT') @endif
     <div class="form-grid">
         <label class="field span2">Judul<input name="title" value="{{ old('title', $article?->title) }}" maxlength="120" required></label>
-        <label class="field">Kategori<select name="category">
+        <x-searchable-select id="article-category" name="category" label="Kategori">
             @foreach (\App\Models\Publication::CATEGORIES as $category)<option @selected($category === old('category', $article?->category))>{{ $category }}</option>@endforeach
-        </select></label>
-        <label class="field">Ilustrasi<select name="image">
+        </x-searchable-select>
+        <x-searchable-select id="article-image" name="image" label="Ilustrasi">
             @foreach (\App\Models\Publication::IMAGES as $image => $label)<option value="{{ $image }}" @selected($image === old('image', $article?->image))>{{ $label }}</option>@endforeach
-        </select></label>
+        </x-searchable-select>
         <label class="field span2">Deskripsi gambar (opsional)<input name="alt" maxlength="200" value="{{ old('alt', $article?->alt) }}"></label>
         <label class="field span2">Ringkasan<input name="summary" maxlength="240" value="{{ old('summary', $article?->summary) }}" required></label>
     </div>
@@ -41,10 +41,10 @@
         </fieldset>
     </template>
     <div class="actions"><button class="btn btn-line small" type="button" data-add-part hidden>Tambah bagian</button></div>
-    <label class="field cms-article-status">Status<select name="is_published">
+    <x-searchable-select id="article-status" name="is_published" label="Status" class="cms-article-status">
         <option value="0" @selected(!old('is_published', $article?->is_published))>Draf</option>
         <option value="1" @selected((bool) old('is_published', $article?->is_published))>Terbit</option>
-    </select></label>
+    </x-searchable-select>
     <div class="actions">
         <button class="btn btn-dark" type="submit">Simpan artikel</button>
         <a class="btn btn-line" href="{{ route('staff.cms.articles') }}">Kembali ke artikel</a>

@@ -8,7 +8,9 @@
         default => ['staff.applications', 'Kembali ke pengajuan'],
     };
 @endphp
-@include('partials.staff-heading', ['title' => $member->user->name])
+@include('partials.staff-heading', ['title' => $member->user->name,
+    'actionUrl' => $member->hasIssuedCard() ? route('member.card', ['member' => $member, 'dari' => request()->query('dari')]) : null,
+    'actionLabel' => 'Lihat dan cetak kartu'])
 <section>
     <a class="textlink" href="{{ route($backRoute) }}">{{ $backLabel }}</a>
     @include('partials.feedback')
@@ -30,7 +32,6 @@
                         @endif
                     @endforeach
                 </div>
-                @if ($member->stage === 'verified')<a class="textlink" href="{{ route('member.card', $member) }}">Lihat kartu</a>@endif
             </section>
             @if (in_array($member->stage, ['screen', 'review'], true))
                 <section class="panel">
@@ -53,7 +54,8 @@
                             @csrf
                             <input type="hidden" name="decision" value="issue">
                             <label class="field">NIA resmi<input name="nia" value="{{ old('nia', $suggestedNia) }}" maxlength="80" required></label>
-                            <label class="field">Berlaku sampai<input type="date" name="expires_on" value="{{ old('expires_on') }}" min="{{ today()->toDateString() }}" required></label>
+                            <x-portal-date id="issue-expiry" name="expires_on" label="Berlaku sampai"
+                                :min="today()->toDateString()" :value="old('expires_on')" required />
                             <div class="actions"><button class="btn btn-dark" type="submit">Terbitkan kartu</button></div>
                         </form>
                     @endif
@@ -72,7 +74,9 @@
                     <form class="stack small-gap" method="post" action="{{ route('staff.payment', [$member, $payment]) }}">
                         @csrf
                         @if ($member->stage === 'verified')
-                            <label class="field">Tanggal berlaku baru jika disetujui<input type="date" name="expires_on" min="{{ today()->toDateString() }}"></label>
+                            <x-portal-date :id="'renewal-expiry-'.$payment->id" name="expires_on" label="Tanggal berlaku baru jika disetujui"
+                                :min="max(today()->toDateString(), $member->expires_on?->copy()->addDay()->toDateString() ?? '')"
+                                :value="old('expires_on')" />
                         @endif
                         <label class="field">Catatan jika bukti dikembalikan<textarea name="note" maxlength="1000" rows="2"></textarea></label>
                         <div class="actions"><button class="btn btn-dark small" name="decision" value="paid" type="submit">Konfirmasi iuran</button><button class="btn btn-line small" name="decision" value="rejected" type="submit">Kembalikan bukti</button></div>

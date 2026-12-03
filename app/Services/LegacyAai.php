@@ -97,6 +97,11 @@ class LegacyAai
         return $labels;
     }
 
+    public function matchingCityKeys(array $labels, string $query): array
+    {
+        return array_keys(array_filter($labels, fn (string $label) => mb_stripos($label, $query) !== false));
+    }
+
     public function cityLabel(array $labels, ?string ...$values): ?string
     {
         foreach ($values as $value) {

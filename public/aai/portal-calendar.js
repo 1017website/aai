@@ -105,6 +105,11 @@
             showMonth(input.value ? new Date(input.value) : today, true);
         });
         close.addEventListener('click', () => dialog.close());
+        dialog.querySelector('[data-date-clear]')?.addEventListener('click', () => {
+            input.value = '';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            dialog.close();
+        });
         dialog.addEventListener('close', () => trigger.focus());
         previous.addEventListener('click', () => showMonth(moveMonth(current, -1)));
         next.addEventListener('click', () => showMonth(moveMonth(current, 1)));

@@ -6,6 +6,9 @@
 .archive-item summary { cursor: pointer; }
 .portal-photo-link { display: inline-block; margin-block-start: 14px; border-radius: 8px; }
 .portal-photo { display: block; object-fit: cover; border-radius: 8px; }
+.directory-results { padding-inline-start: 0; list-style: none; }
+.directory-results .choice { justify-content: space-between; }
+.directory-results .choice strong { overflow-wrap: anywhere; }
 .small-gap { gap: 8px; }
 .tabletools { align-items: end; margin-block: 14px; }
 .card-actions { margin-block: 16px; }
@@ -56,17 +59,22 @@
 }
 .portal-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .portal-file-formats { color: #465968; font-size: .8rem; font-weight: 400; }
-.city-picker { position: relative; }
-.city-picker input { min-height: 44px; }
-.city-picker-results, .city-picker-empty {
+.searchable-select { position: relative; min-width: 0; }
+.searchable-select input { min-height: 44px; padding-inline-end: 32px; }
+.searchable-select::after {
+    content: ''; position: absolute; inset: calc(50% - 5px) 14px auto auto;
+    width: 7px; height: 7px; border-inline-end: 1.5px solid #465968; border-block-end: 1.5px solid #465968;
+    transform: rotate(45deg); pointer-events: none;
+}
+.searchable-select-results, .searchable-select-empty {
     position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto;
     margin: 0; border: 1px solid #7d8990; border-radius: 5px;
     background: #fff; color: var(--ink); box-shadow: 0 8px 20px #071a2b20;
 }
-.city-picker-results { max-height: min(220px, 32dvh); overflow: auto; padding: 0; list-style: none; }
-.city-picker-results li { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; cursor: pointer; }
-.city-picker-results li:hover, .city-picker-results li[aria-selected="true"] { background: #eef2f4; }
-.city-picker-empty { padding: 10px 12px; }
+.searchable-select-results { max-height: min(220px, 32dvh); overflow: auto; padding: 0; list-style: none; }
+.searchable-select-results li { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; cursor: pointer; overflow-wrap: anywhere; }
+.searchable-select-results li:hover, .searchable-select-results li[aria-selected="true"] { background: #eef2f4; }
+.searchable-select-empty { padding: 10px 12px; }
 .panel .actions, .form-card .actions { margin-block-start: 12px; }
 .form-card input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible,
 button:focus-visible, summary:focus-visible { outline: 2px solid #a76520; outline-offset: 3px; }

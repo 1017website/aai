@@ -11,10 +11,10 @@
         <h2>Penayangan</h2>
         <div class="form-grid">
             <label class="field">Judul popup<input name="heading" value="{{ old('heading', $settings['heading']) }}" maxlength="80" required></label>
-            <label class="field">Tampilkan di<select name="location">
+            <x-searchable-select id="popup-location" name="location" label="Tampilkan di">
                 <option value="home" @selected(old('location', $settings['location']) === 'home')>Beranda</option>
                 <option value="public" @selected(old('location', $settings['location']) === 'public')>Semua halaman publik</option>
-            </select></label>
+            </x-searchable-select>
         </div>
         <p class="intro">Popup berita muncul sekali per sesi tab. Panel video tersedia di kanan bawah. Pada ponsel, pemutar muncul setelah pengunjung membuka panel.</p>
     </section>
@@ -36,12 +36,12 @@
                     <p>Belum ada artikel terbit.</p>
                 @endforelse
             </fieldset>
-            <label class="field">Artikel utama<select name="featured_article_id" aria-describedby="popup-featured-hint">
+            <x-searchable-select id="popup-featured" name="featured_article_id" label="Artikel utama" placeholder="Cari artikel" described-by="popup-featured-hint">
                 <option value="">Artikel terbaru</option>
                 @foreach ($articles as $article)
                     <option value="{{ $article->id }}" @selected((string) old('featured_article_id', $settings['featured_article_id']) === (string) $article->id)>{{ $article->title }}</option>
                 @endforeach
-            </select></label>
+            </x-searchable-select>
             <p id="popup-featured-hint" class="intro">Artikel utama muncul pertama. Pastikan pilihannya dicentang di atas.</p>
         </section>
         <section class="panel stack">

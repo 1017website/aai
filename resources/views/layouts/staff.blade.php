@@ -19,10 +19,12 @@
             <span><strong>Sekretariat</strong><small>AAI Officium Nobile</small></span>
         </a>
         @php
-            $tab = request()->routeIs('staff.show') ? request()->query('dari') : null;
+            $detail = request()->routeIs('staff.show', 'member.card');
+            $tab = $detail ? request()->query('dari') : null;
+            $tab = $tab === 'arsip' ? 'anggota' : $tab;
             $menu = [
                 ['sekretariat', 'Ringkasan', request()->routeIs('sekretariat')],
-                ['staff.applications', 'Pengajuan', request()->routeIs('staff.applications') || (request()->routeIs('staff.show') && !in_array($tab, ['iuran', 'anggota'], true))],
+                ['staff.applications', 'Pengajuan', request()->routeIs('staff.applications') || ($detail && !in_array($tab, ['iuran', 'anggota'], true))],
                 ['staff.members', 'Anggota', request()->routeIs('staff.members', 'staff.members.*') || $tab === 'anggota'],
                 ['staff.dues', 'Iuran', request()->routeIs('staff.dues') || $tab === 'iuran'],
                 ['staff.cms.index', 'CMS Situs', request()->routeIs('staff.cms.*')],

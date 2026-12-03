@@ -22,14 +22,12 @@
 </div>
 <section class="panel staff-panel">
     <form class="tabletools staff-filters" method="get" action="{{ route('staff.members.report') }}">
-        <label class="field">Kota atau kabupaten
-            <select name="kota">
-                <option value="">Semua wilayah</option>
-                @foreach ($cities as $name)
-                    <option value="{{ $name }}" @selected($city === $name)>{{ $name }}</option>
-                @endforeach
-            </select>
-        </label>
+        <x-searchable-select id="report-city" name="kota" label="Kota atau kabupaten" placeholder="Cari kota atau kabupaten">
+            <option value="">Semua wilayah</option>
+            @foreach ($cities as $name)
+                <option value="{{ $name }}" @selected($city === $name)>{{ $name }}</option>
+            @endforeach
+        </x-searchable-select>
         <button class="btn btn-dark" type="submit">Terapkan filter</button>
     </form>
     <div class="staff-panel-head">

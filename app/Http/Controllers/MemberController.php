@@ -151,34 +151,86 @@ class MemberController extends Controller
 
     public function directory(Request $request, LegacyAai $legacy)
     {
-        $user = $request->user();
-        abort_unless($user->staff || $user->membership?->stage === 'verified', 403, 'Direktori tersedia setelah keanggotaan terverifikasi.');
+        $this->authorizeDirectory($request);
         $data = $request->validate(['q' => ['nullable', 'string', 'max:80']]);
         $query = $data['q'] ?? '';
         $results = collect();
 
         if (mb_strlen($query) >= 3) {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
-            $members = Membership::with('user')
-                ->where('stage', 'verified')->where('directory_visible', true)
+            $cityLabels = $legacy->cityLabels();
+            $cityKeys = $legacy->matchingCityKeys($cityLabels, $query);
+            $members = $this->directoryPortal()
                 ->where(fn ($builder) => $builder->whereRaw("city LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereIn(DB::raw('UPPER(TRIM(city))'), $cityKeys)
                     ->orWhereHas('user', fn ($users) => $users->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])))
                 ->limit(25)->get();
-            $results = $members->map(fn (Membership $member) => ['name' => $member->user->name, 'city' => $member->city]);
+            $results = $members->map(fn (Membership $member) => [
+                'name' => $member->user->name,
+                'city' => $legacy->cityLabel($cityLabels, $member->city),
+                'url' => route('direktori.show', ['source' => 'portal', 'id' => $member->id, 'q' => $query]),
+            ]);
 
-            $records = $legacy->approved()->where('_um_verified', 'verified')
-                ->where(fn ($builder) => $builder->whereNull('hide_in_members')->orWhereIn('hide_in_members', ['', 'a:0:{}']))
-                ->whereNotIn('ID', Membership::whereNotNull('legacy_id')->pluck('legacy_id')->all())
+            $records = $this->directoryArchive($legacy)
                 ->where(fn ($builder) => $builder->whereRaw("display_name LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("full_name LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("user_card_name LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereRaw("user_address_office_city LIKE ? ESCAPE '!'", [$pattern]))
-                ->limit(25)->get(['user_card_name', 'full_name', 'display_name', 'user_address_office_city']);
-            $results = $results->concat($records->map(fn ($record) => ['name' => $legacy->name($record), 'city' => $record->user_address_office_city]))
+                    ->orWhereRaw("user_address_office_city LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereIn(DB::raw('UPPER(TRIM(user_address_office_city))'), $cityKeys))
+                ->limit(25)->get(['ID', 'user_card_name', 'full_name', 'display_name', 'user_address_office_city']);
+            $results = $results->concat($records->map(fn ($record) => [
+                'name' => $legacy->name($record),
+                'city' => $legacy->cityLabel($cityLabels, $record->user_address_office_city),
+                'url' => route('direktori.show', ['source' => 'arsip', 'id' => $record->ID, 'q' => $query]),
+            ]))
                 ->sortBy('name')->take(25);
         }
 
         return view('portal.directory', compact('query', 'results'));
+    }
+
+    public function directoryDetail(Request $request, LegacyAai $legacy, string $source, int $id)
+    {
+        $this->authorizeDirectory($request);
+        $query = $request->validate(['q' => ['nullable', 'string', 'max:80']])['q'] ?? null;
+        $staff = $request->user()->staff;
+
+        if ($source === 'portal') {
+            $member = $this->directoryPortal()->findOrFail($id);
+            $name = $member->user->name;
+            $city = $member->city;
+            $staffUrl = $staff ? route('staff.show', ['member' => $member, 'dari' => 'anggota']) : null;
+        } else {
+            $record = $this->directoryArchive($legacy)->where('ID', $id)
+                ->first(['ID', 'user_card_name', 'full_name', 'display_name', 'user_address_office_city']);
+            abort_unless($record, 404);
+            $name = $legacy->name($record);
+            $city = $record->user_address_office_city;
+            $staffUrl = $staff ? route('staff.members.legacy.show', $id) : null;
+        }
+
+        $city = $legacy->cityLabel($legacy->cityLabels(), $city);
+
+        return view('portal.directory-detail', compact('name', 'city', 'query', 'staffUrl'));
+    }
+
+    private function authorizeDirectory(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user->staff || $user->membership?->stage === 'verified', 403, 'Direktori tersedia setelah keanggotaan terverifikasi.');
+    }
+
+    private function directoryPortal()
+    {
+        return Membership::select(['id', 'user_id', 'city'])->with('user:id,name')
+            ->where('stage', 'verified')->where('directory_visible', true);
+    }
+
+    private function directoryArchive(LegacyAai $legacy)
+    {
+        return $legacy->approved()->where('_um_verified', 'verified')
+            ->where(fn ($builder) => $builder->whereNull('hide_in_members')->orWhereIn('hide_in_members', ['', 'a:0:{}']))
+            ->whereNotIn('ID', Membership::whereNotNull('legacy_id')->select('legacy_id')->toBase());
     }
 
     private function withUploads(Request $request, array $fields, Closure $operation): void

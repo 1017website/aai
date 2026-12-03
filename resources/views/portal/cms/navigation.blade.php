@@ -13,10 +13,10 @@
                 <legend>{{ config('aai_site.navigation.'.$route) }}</legend>
                 <label class="field">Nama menu<input name="items[{{ $route }}][label]" maxlength="40" value="{{ old('items.'.$route.'.label', $item['label']) }}" required></label>
                 <label class="field">Urutan<input type="number" min="1" max="{{ count($menu) }}" name="items[{{ $route }}][position]" value="{{ old('items.'.$route.'.position', $item['position']) }}" required></label>
-                <label class="field">Tampil di menu<select name="items[{{ $route }}][visible]">
+                <x-searchable-select :id="'menu-visible-'.$loop->index" :name="'items['.$route.'][visible]'" label="Tampil di menu">
                     <option value="1" @selected((bool) old('items.'.$route.'.visible', $item['visible']))>Ya</option>
                     <option value="0" @selected(! old('items.'.$route.'.visible', $item['visible']))>Tidak</option>
-                </select></label>
+                </x-searchable-select>
             </fieldset>
         @endforeach
     </div>

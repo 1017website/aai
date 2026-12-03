@@ -1,7 +1,9 @@
 @extends('layouts.staff')
 @section('title', 'Detail anggota | AAI Officium Nobile')
 @section('content')
-@include('partials.staff-heading', ['title' => $name])
+@include('partials.staff-heading', ['title' => $name,
+    'actionUrl' => $account?->hasIssuedCard() ? route('member.card', ['member' => $account, 'dari' => 'arsip']) : null,
+    'actionLabel' => 'Lihat dan cetak kartu'])
 <section class="legacy-detail">
     <div class="actions legacy-back">
         <a class="btn btn-line small" href="{{ route('staff.members', $filters) }}">Kembali ke daftar anggota</a>

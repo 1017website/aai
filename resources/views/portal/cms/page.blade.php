@@ -17,14 +17,12 @@
                         <div class="cms-image-field span2">
                             <img src="{{ app(\App\Services\SiteContent::class)->image($values[$key]) }}" alt="Gambar saat ini" width="136" height="88">
                             <div>
-                                <label class="field">{{ $field['label'] }}
-                                    <select name="copy[{{ $key }}]">
-                                        <option value="keep">Gunakan gambar saat ini</option>
-                                        @foreach (\App\Services\SiteContent::IMAGES as $filename => $label)
-                                            <option value="{{ $filename }}" @selected(old('copy.'.$key) === $filename)>{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                </label>
+                                <x-searchable-select :id="'page-image-'.$key" :name="'copy['.$key.']'" :label="$field['label']">
+                                    <option value="keep">Gunakan gambar saat ini</option>
+                                    @foreach (\App\Services\SiteContent::IMAGES as $filename => $label)
+                                        <option value="{{ $filename }}" @selected(old('copy.'.$key) === $filename)>{{ $label }}</option>
+                                    @endforeach
+                                </x-searchable-select>
                                 <label class="field">Atau unggah gambar baru<input type="file" name="uploads[{{ $key }}]" accept="image/jpeg,image/png,image/webp"></label>
                             </div>
                         </div>

@@ -22,7 +22,7 @@ class LegacyStaffController extends Controller
         if ($query !== '') {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
             $number = strtoupper(bin2hex(LegacyAai::normalize($query)));
-            $cityKeys = array_keys(array_filter($cityLabels, fn (string $label) => mb_stripos($label, $query) !== false));
+            $cityKeys = $legacy->matchingCityKeys($cityLabels, $query);
             $records->where(fn ($builder) => $builder->whereRaw("display_name LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("full_name LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("user_card_name LIKE ? ESCAPE '!'", [$pattern])

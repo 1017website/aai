@@ -90,7 +90,8 @@ class MembershipWorkflowTest extends TestCase
         $this->get(route('staff.members', ['q' => '32.73']))
             ->assertOk()->assertSee('=Arsip Uji')->assertSee('Kota Bandung');
         $this->get(route('staff.members.report'))
-            ->assertOk()->assertSee('3 entri ditampilkan')->assertSee('Wilayah belum tercatat');
+            ->assertOk()->assertSee('3 entri ditampilkan')->assertSee('Wilayah belum tercatat')
+            ->assertSee('id="report-city-search"', false);
         $this->get(route('staff.members.report', ['kota' => 'Kota Bandung']))
             ->assertOk()->assertSee('2 entri ditampilkan')->assertSee('Unduh Excel');
 
@@ -146,7 +147,7 @@ class MembershipWorkflowTest extends TestCase
     {
         config(['mail.default' => 'array']);
         $this->get(route('daftar'))->assertOk()->assertSee('Cari kota atau kabupaten')
-            ->assertSee('name="city" required', false)->assertSee('aai/city-picker.js')
+            ->assertSee('name="city" required', false)->assertSee('aai/searchable-select.js')
             ->assertSee('type="date" name="oath_on"', false)->assertSee('aai/portal-calendar.js')
             ->assertSee('Bulan sebelumnya');
         $this->post(route('register.store'), [
@@ -230,11 +231,17 @@ class MembershipWorkflowTest extends TestCase
         $card = ['decision' => 'issue', 'nia' => 'AAI-TEST-2026-987654', 'expires_on' => today()->addYear()->toDateString()];
         $this->post(route('staff.update', $member), $card)->assertSessionHasErrors('decision');
         $this->post(route('staff.payment', [$member, $payment]), ['decision' => 'paid'])->assertSessionHasNoErrors();
+        $this->get(route('staff.show', $member))->assertOk()->assertSee('id="issue-expiry-calendar"', false)
+            ->assertSee('aai/portal-calendar.js')->assertDontSee('Lihat dan cetak kartu');
         $this->get(route('staff.dues'))->assertOk()->assertDontSee('Anggota Uji Alur');
         $this->get(route('staff.dues', ['status' => 'paid']))->assertOk()->assertSee('Anggota Uji Alur');
         $this->post(route('staff.update', $member), $card)->assertSessionHasNoErrors();
         $member->refresh();
         $this->assertSame('verified', $member->stage);
+        $this->get(route('staff.show', $member))->assertOk()->assertSee('Lihat dan cetak kartu')->assertSee(route('member.card', $member));
+        $this->get(route('member.card', $member))->assertOk()->assertSee('Sekretariat')
+            ->assertSee('Cetak kartu')->assertSee(route('staff.show', $member));
+        $this->actingAs($other)->get(route('member.card', $member))->assertNotFound();
         $this->actingAs($user->fresh())->get(route('member.card', $member))->assertOk()->assertSee('data-card-url', false);
         $this->post(route('member.visibility'), ['directory_visible' => '1'])->assertSessionHasNoErrors();
 
@@ -245,7 +252,10 @@ class MembershipWorkflowTest extends TestCase
         $this->actingAs($user->fresh())->post(route('member.proof'), ['proof' => $pdf()])->assertSessionHasNoErrors();
         $renewal = $member->payments()->latest('id')->first();
         $newExpiry = today()->addYears(2)->toDateString();
-        $this->actingAs($staff)->post(route('staff.payment', [$member, $renewal]), ['decision' => 'paid', 'expires_on' => $newExpiry])
+        $this->actingAs($staff)->get(route('staff.show', $member))->assertOk()
+            ->assertSee('id="renewal-expiry-'.$renewal->id.'-calendar"', false)
+            ->assertSee('min="'.$member->expires_on->copy()->addDay()->toDateString().'"', false);
+        $this->post(route('staff.payment', [$member, $renewal]), ['decision' => 'paid', 'expires_on' => $newExpiry])
             ->assertSessionHasNoErrors();
         $this->assertSame($newExpiry, $member->fresh()->expires_on->toDateString());
 
@@ -268,6 +278,41 @@ class MembershipWorkflowTest extends TestCase
         $this->post(route('verifikasi.search'), ['nia' => '01000000000'])->assertDontSee('Terbuka Uji');
         $table->insert(['user_member_id' => '010000000001', 'account_status' => 'approved', '_um_verified' => 'unverified']);
         $this->post(route('verifikasi.search'), ['nia' => '010000000001'])->assertDontSee('Terbuka Uji');
+    }
+
+    public function test_directory_names_and_details_share_the_same_visibility_rules(): void
+    {
+        DB::table('city_code')->insert(['city' => 'Kota Adm. Jakarta Selatan', 'city_code' => '31.74']);
+        $visible = ['account_status' => 'approved', '_um_verified' => 'verified', 'user_address_office_city' => '31.74'];
+        $archive = DB::table('aaion_all_fields')->insertGetId($visible + [
+            'display_name' => 'Anggota Arsip Terlihat', 'user_email' => 'arsip-rahasia@example.test', 'user_nik' => '3111222233334444',
+        ]);
+        $hidden = DB::table('aaion_all_fields')->insertGetId($visible + ['display_name' => 'Anggota Arsip Tersembunyi', 'hide_in_members' => 'hidden']);
+        $linked = DB::table('aaion_all_fields')->insertGetId($visible + ['display_name' => 'Arsip Sudah Terhubung']);
+        $member = User::factory()->create(['name' => 'Anggota Portal Terlihat'])->membership()->create([
+            'legacy_id' => $linked, 'stage' => 'verified', 'directory_visible' => true, 'city' => '31.74',
+        ]);
+        $viewer = User::factory()->create();
+        $viewer->membership()->create(['stage' => 'verified']);
+        $portalUrl = route('direktori.show', ['source' => 'portal', 'id' => $member->id, 'q' => 'Jakarta']);
+        $archiveUrl = route('direktori.show', ['source' => 'arsip', 'id' => $archive, 'q' => 'Jakarta']);
+
+        $this->get($archiveUrl)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->get($portalUrl)->assertForbidden();
+        $this->actingAs($viewer)->get(route('direktori', ['q' => 'Jakarta']))->assertOk()
+            ->assertSee($portalUrl)->assertSee($archiveUrl)->assertSee('Kota Adm. Jakarta Selatan')
+            ->assertDontSee('31.74')->assertDontSee('Anggota Arsip Tersembunyi')->assertDontSee('Arsip Sudah Terhubung');
+        $this->get($archiveUrl)->assertOk()->assertSee('Anggota Arsip Terlihat')->assertSee('Kota Adm. Jakarta Selatan')
+            ->assertSee(route('direktori', ['q' => 'Jakarta']))->assertDontSee('arsip-rahasia@example.test')
+            ->assertDontSee('3111222233334444')->assertDontSee('Buka detail Sekretariat');
+        $this->get($portalUrl)->assertOk()->assertSee('Anggota Portal Terlihat')->assertDontSee($member->user->email);
+        $this->get(route('direktori.show', ['source' => 'arsip', 'id' => $hidden]))->assertNotFound();
+        $this->get(route('direktori.show', ['source' => 'arsip', 'id' => $linked]))->assertNotFound();
+        $member->update(['directory_visible' => false]);
+        $this->get($portalUrl)->assertNotFound();
+
+        $this->actingAs(User::factory()->create(['staff' => true]))->get($archiveUrl)->assertOk()
+            ->assertSee(route('staff.members.legacy.show', $archive));
     }
 
     public function test_activation_uses_signed_link_for_the_recorded_email(): void
@@ -296,6 +341,11 @@ class MembershipWorkflowTest extends TestCase
         $this->assertNotNull($user->membership->card_token);
         $this->post($link[0], ['password' => 'different-password', 'password_confirmation' => 'different-password'])->assertSessionHasErrors('password');
         $this->assertDatabaseCount('users', 1);
+
+        $archiveUrl = route('staff.members.legacy.show', $legacyId);
+        $archiveCard = route('member.card', ['member' => $user->membership, 'dari' => 'arsip']);
+        $this->actingAs(User::factory()->create(['staff' => true]))->get($archiveUrl)->assertOk()->assertSee($archiveCard);
+        $this->get($archiveCard)->assertOk()->assertSee('Cetak kartu')->assertSee($archiveUrl);
     }
 
     public function test_legacy_archive_downloads_require_staff_and_use_only_referenced_files(): void

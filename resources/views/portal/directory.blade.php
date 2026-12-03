@@ -9,9 +9,12 @@
         <button class="btn btn-dark" type="submit">Cari anggota</button>
     </form>
     @if ($query !== '')
-        <ul class="box-list">
+        <ul class="box-list directory-results">
             @forelse ($results as $result)
-                <li class="choice"><span><strong>{{ $result['name'] }}</strong>@if ($result['city'])<small>{{ $result['city'] }}</small>@endif</span></li>
+                <li><a class="choice" href="{{ $result['url'] }}">
+                    <span><strong>{{ $result['name'] }}</strong>@if ($result['city'])<small>{{ $result['city'] }}</small>@endif</span>
+                    <span aria-hidden="true">›</span>
+                </a></li>
             @empty
                 <li class="empty">Tidak ada anggota yang cocok. Masukkan minimal tiga karakter.</li>
             @endforelse

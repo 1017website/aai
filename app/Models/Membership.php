@@ -37,6 +37,11 @@ class Membership extends Model
         return in_array($this->stage, ['profile', 'revise'], true);
     }
 
+    public function hasIssuedCard(): bool
+    {
+        return $this->stage === 'verified' && (bool) $this->card_token;
+    }
+
     public function complete(): bool
     {
         return $this->city && $this->oath_on && $this->oath_location

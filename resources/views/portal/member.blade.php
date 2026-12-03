@@ -52,7 +52,7 @@
                         </form>
                     </section>
                 @endif
-                @if ($member->stage === 'verified')
+                @if ($member->hasIssuedCard())
                     <section class="panel">
                         <h2>Kartu anggota</h2>
                         <div class="info-row"><span>NIA</span><strong>{{ $member->nia }}</strong></div>

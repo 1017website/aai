@@ -45,9 +45,21 @@ class CardController extends Controller
     public function print(Request $request, Membership $member)
     {
         abort_unless($request->user()->staff || $member->user_id === $request->user()->id, 404);
-        abort_unless($member->stage === 'verified' && $member->card_token, 404);
+        abort_unless($member->hasIssuedCard(), 404);
 
-        return view('portal.card', compact('member'));
+        $staff = $request->user()->staff;
+        $backUrl = route('anggota');
+        if ($staff) {
+            $source = $request->query('dari');
+            $backUrl = match ($source) {
+                'arsip' => $member->legacy_id ? route('staff.members.legacy.show', $member->legacy_id)
+                    : route('staff.show', ['member' => $member, 'dari' => 'anggota']),
+                'anggota', 'iuran' => route('staff.show', ['member' => $member, 'dari' => $source]),
+                default => route('staff.show', $member),
+            };
+        }
+
+        return view('portal.card', compact('member', 'staff', 'backUrl'));
     }
 
     private function published(Membership $member): ?array
