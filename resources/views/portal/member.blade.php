@@ -16,7 +16,10 @@
                     <div class="info-row"><span>Cabang</span><strong>{{ $member->city ?: 'Belum tercatat' }}</strong></div>
                     @if ($member->note)<p class="inline-note preserve-lines">{{ $member->note }}</p>@endif
                     @if ($member->photo || ($member->legacy_id && $hasLegacyPhoto))
-                        <img class="portal-photo" src="{{ route('member.file', [$member, 'photo']) }}" alt="Foto profil anggota" width="96" height="96">
+                        <a class="portal-photo-link" href="{{ route('member.file', [$member, 'photo', 'pratinjau' => 1]) }}"
+                            data-document-preview aria-label="Lihat foto profil">
+                            <img class="portal-photo" src="{{ route('member.file', [$member, 'photo']) }}" alt="Foto profil anggota" width="96" height="96">
+                        </a>
                     @endif
                 </section>
                 @if ($member->editable())

@@ -4,7 +4,8 @@
 .preserve-lines { white-space: pre-line; overflow-wrap: anywhere; }
 .archive-item { margin-block-end: 12px; }
 .archive-item summary { cursor: pointer; }
-.portal-photo { margin-block-start: 14px; object-fit: cover; border-radius: 8px; }
+.portal-photo-link { display: inline-block; margin-block-start: 14px; border-radius: 8px; }
+.portal-photo { display: block; object-fit: cover; border-radius: 8px; }
 .small-gap { gap: 8px; }
 .tabletools { align-items: end; margin-block: 14px; }
 .card-actions { margin-block: 16px; }
@@ -16,17 +17,35 @@
     min-height: 46px; padding: 8px 12px; border: 1px solid #7d8990; border-radius: 5px;
     background: #fff; color: var(--ink); font-size: .92rem; font-weight: 400;
 }
-.portal-date-face { justify-content: space-between; }
+.portal-date-face { width: 100%; justify-content: space-between; text-align: start; cursor: pointer; }
+.portal-date-face:hover { background: #f5f8fa; }
+.portal-date-face[aria-invalid="true"] { border-color: #a03628; }
+.portal-date-error { margin: 0; color: #862419; font-size: .84rem; }
 .portal-date-icon {
     flex: 0 0 17px; height: 16px; border: 1.5px solid currentColor; border-radius: 3px;
     box-shadow: inset 0 4px #e6edf2;
 }
-[data-portal-date-ready] input:not(:focus),
+.portal-calendar { inset: 0; margin: auto; width: min(360px, calc(100% - 20px)); padding: 10px; }
+.portal-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px 12px; }
+.portal-calendar-header h2 { font: 650 1rem/1.3 var(--sans); letter-spacing: normal; }
+.portal-calendar-header button { min-height: 44px; }
+.portal-calendar-navigation { display: grid; align-items: center; grid-template-columns: 44px minmax(0, 1fr) 66px 44px; gap: 4px; }
+.portal-calendar-navigation button, .portal-calendar-days button {
+    width: 100%; min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer;
+}
+.portal-calendar-navigation button { font-size: 1.5rem; line-height: 1; }
+.portal-calendar button:disabled { color: #697985; cursor: default; }
+.portal-calendar [data-date-year] { padding-inline: 6px; text-align: center; }
+.portal-calendar-days { table-layout: fixed; margin-block-start: 8px; }
+.portal-calendar-days :is(th, td) { padding: 0; border: 0; text-align: center; background: none; }
+.portal-calendar-days th { padding-block: 6px; color: #465968; font-size: .76rem; }
+.portal-calendar-navigation button:not(:disabled):hover, .portal-calendar-days button:not(:disabled):hover { background: #e6edf2; }
+.portal-calendar-days button[aria-current="date"] { box-shadow: inset 0 0 0 1px #7d8990; }
+.portal-calendar-days button[aria-pressed="true"], .portal-calendar-days button[aria-pressed="true"]:hover { background: #173347; color: #fff; }
+.portal-calendar button:focus-visible { outline-offset: -2px; }
 [data-portal-file-ready] input[type="file"] {
     position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
 }
-.portal-date input { min-height: 46px; }
-.portal-date input:focus + .portal-date-face { display: none; }
 .portal-file-face { cursor: pointer; padding: 5px 10px 5px 5px; }
 .portal-file-face:hover { background: #f5f8fa; }
 [data-portal-file-ready] input[type="file"] { pointer-events: none; }

@@ -7,6 +7,7 @@
     const openLink = popup.querySelector('[data-document-open]');
     const download = popup.querySelector('[data-document-download]');
     let pending;
+    let opener;
 
     function message(text) {
         const status = document.createElement('p');
@@ -25,6 +26,7 @@
         const controller = new AbortController();
         pending?.abort();
         pending = controller;
+        opener = link;
         title.textContent = 'Pratinjau berkas';
         openLink.hidden = download.hidden = true;
         message('Memuat pratinjau…');
@@ -69,8 +71,19 @@
         }
     });
 
+    popup.addEventListener('click', event => {
+        if (event.target !== popup) return;
+
+        const box = popup.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
+            popup.close();
+        }
+    });
+
     popup.addEventListener('close', () => {
+        if (popup.open) return;
         pending?.abort();
         body.replaceChildren();
+        opener?.focus();
     });
 })();

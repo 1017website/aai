@@ -147,7 +147,8 @@ class MembershipWorkflowTest extends TestCase
         config(['mail.default' => 'array']);
         $this->get(route('daftar'))->assertOk()->assertSee('Cari kota atau kabupaten')
             ->assertSee('name="city" required', false)->assertSee('aai/city-picker.js')
-            ->assertSee('type="date" name="oath_on"', false)->assertSee('aai/portal-fields.js');
+            ->assertSee('type="date" name="oath_on"', false)->assertSee('aai/portal-calendar.js')
+            ->assertSee('Bulan sebelumnya');
         $this->post(route('register.store'), [
             'name' => 'Anggota Uji Alur', 'email' => 'anggota@example.test', 'city' => 'Bandung',
             'oath_on' => '2020-01-01', 'oath_location' => 'Bandung',
@@ -192,9 +193,19 @@ class MembershipWorkflowTest extends TestCase
         $this->assertNull($member->fresh()->identity);
 
         $redirect = route('anggota', absolute: false);
+        $photo = UploadedFile::fake()->createWithContent('foto.png', base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD3sAAAAASUVORK5CYII='
+        ));
         $this->post(route('member.profile'), $profile + [
-            'identity' => $pdf(), 'diploma' => $pdf(), 'oath_document' => $pdf(),
+            'identity' => $pdf(), 'diploma' => $pdf(), 'oath_document' => $pdf(), 'photo' => $photo,
         ], $headers)->assertOk()->assertJsonPath('redirect', $redirect)->assertSessionHas('status', 'Profil telah disimpan.');
+        $photoUrl = route('member.file', [$member, 'photo']);
+        $photoPreview = route('member.file', [$member, 'photo', 'pratinjau' => 1]);
+        $this->get(route('anggota'))->assertOk()->assertSee($photoPreview);
+        $this->get($photoUrl)->assertOk()->assertHeader('content-type', 'image/png');
+        $this->get($photoPreview)->assertOk()->assertSee('Kembali ke detail');
+        $this->getJson($photoPreview)->assertOk()->assertJsonPath('isPdf', false)
+            ->assertJsonPath('previewUrl', $photoUrl.'?isi=1');
         $this->post(route('member.submit'), [], $headers)
             ->assertUnprocessable()->assertJsonValidationErrors('profile');
         $this->post(route('member.proof'), [], $headers)
@@ -211,6 +222,7 @@ class MembershipWorkflowTest extends TestCase
         $payment = $member->payments()->sole();
         $this->actingAs($other)->get(route('payment.proof', $payment))->assertNotFound();
         $this->get(route('member.file', [$member, 'identity']))->assertNotFound();
+        $this->getJson($photoPreview)->assertNotFound();
         $this->actingAs($staff)->get(route('staff.show', $member))->assertOk()->assertSee('Bukti iuran');
         $this->get(route('staff.dues'))->assertOk()->assertSee('Anggota Uji Alur')->assertSee('Lihat bukti');
         $this->getJson(route('payment.proof', $payment))->assertOk()->assertJsonPath('isPdf', true)

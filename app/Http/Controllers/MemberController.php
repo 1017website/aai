@@ -128,10 +128,15 @@ class MemberController extends Controller
     {
         abort_unless($request->user()->staff || $member->user_id === $request->user()->id, 404);
         abort_unless(in_array($kind, ['photo', 'identity', 'diploma', 'oath_document'], true), 404);
+        $backUrl = $request->user()->staff ? route('staff.show', $member) : route('anggota');
 
         if ($kind === 'photo') {
             $path = $member->photo ? Storage::disk('local')->path($member->photo) : ($member->legacy_id ? $legacy->photo($member->legacy_id) : null);
             abort_unless($path && is_file($path) && in_array(mime_content_type($path), ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+            if ($request->boolean('pratinjau') || $request->boolean('unduh')) {
+                return $preview->open($request, $path, 'Foto profil', 'foto-profil.'.pathinfo($path, PATHINFO_EXTENSION), $backUrl);
+            }
 
             return response()->file($path);
         }
@@ -141,7 +146,7 @@ class MemberController extends Controller
         abort_unless($path, 404);
 
         return $preview->open($request, Storage::disk('local')->path($path), $labels[$kind],
-            $kind.'.'.pathinfo($path, PATHINFO_EXTENSION), $request->user()->staff ? route('staff.show', $member) : route('anggota'));
+            $kind.'.'.pathinfo($path, PATHINFO_EXTENSION), $backUrl);
     }
 
     public function directory(Request $request, LegacyAai $legacy)
