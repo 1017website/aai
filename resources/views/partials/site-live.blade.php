@@ -6,7 +6,7 @@
             @endif
         </span>
         <span class="live-dock-toggle" aria-hidden="true">
-            <span class="live-dock-collapse">Ciutkan</span>
+            <span class="live-dock-collapse">Minimize</span>
             <span class="live-dock-expand">Buka</span>
         </span>
     </summary>

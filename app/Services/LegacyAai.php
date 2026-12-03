@@ -6,6 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class LegacyAai
 {
@@ -80,6 +81,36 @@ class LegacyAai
     public function cityNames(): Collection
     {
         return DB::table('city_code')->distinct()->orderBy('city')->pluck('city');
+    }
+
+    public function cityLabels(): array
+    {
+        $labels = [];
+        foreach (DB::table('city_code')->get(['city', 'city_code']) as $city) {
+            $labels[self::normalize($city->city)] = $city->city;
+            $code = trim((string) $city->city_code);
+            if ($code !== '') {
+                $labels[$code] = $city->city;
+            }
+        }
+
+        return $labels;
+    }
+
+    public function cityLabel(array $labels, ?string ...$values): ?string
+    {
+        foreach ($values as $value) {
+            $value = Str::squish($value ?? '');
+            $label = $labels[self::normalize($value)] ?? null;
+            if ($value !== '' && $label !== null) {
+                return $label;
+            }
+            if ($value !== '' && $value !== '-' && ! is_numeric($value)) {
+                return $value;
+            }
+        }
+
+        return null;
     }
 
     public function programs(): Collection

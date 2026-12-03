@@ -11,8 +11,9 @@
             <div class="form-grid">
                 <label class="field">Nama lengkap dan gelar<input name="name" value="{{ old('name') }}" maxlength="150" autocomplete="name" required></label>
                 <label class="field">Email<input name="email" type="email" value="{{ old('email') }}" maxlength="100" autocomplete="email" required></label>
-                <label class="field">Kota atau kabupaten cabang<select name="city" required>@include('partials.city-options', ['selectedCity' => old('city')])</select></label>
-                <label class="field">Tanggal sumpah advokat<input name="oath_on" type="date" value="{{ old('oath_on') }}" max="{{ today()->toDateString() }}" required></label>
+                @include('partials.city-options', ['selectedCity' => old('city')])
+                <x-portal-date name="oath_on" label="Tanggal sumpah advokat"
+                    :max="today()->toDateString()" :value="old('oath_on')" required />
                 <label class="field span2">Tempat pengambilan sumpah<input name="oath_location" value="{{ old('oath_location') }}" maxlength="150" required></label>
                 @include('partials.password-fields')
             </div>

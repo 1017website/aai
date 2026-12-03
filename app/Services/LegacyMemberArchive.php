@@ -6,6 +6,48 @@ use Illuminate\Support\Carbon;
 
 class LegacyMemberArchive
 {
+    // The archive uses Kemendagri codes, which differ from BPS codes for Papua.
+    private const PROVINCES = [
+        11 => 'Aceh',
+        12 => 'Sumatera Utara',
+        13 => 'Sumatera Barat',
+        14 => 'Riau',
+        15 => 'Jambi',
+        16 => 'Sumatera Selatan',
+        17 => 'Bengkulu',
+        18 => 'Lampung',
+        19 => 'Kepulauan Bangka Belitung',
+        21 => 'Kepulauan Riau',
+        31 => 'DKI Jakarta',
+        32 => 'Jawa Barat',
+        33 => 'Jawa Tengah',
+        34 => 'DI Yogyakarta',
+        35 => 'Jawa Timur',
+        36 => 'Banten',
+        51 => 'Bali',
+        52 => 'Nusa Tenggara Barat',
+        53 => 'Nusa Tenggara Timur',
+        61 => 'Kalimantan Barat',
+        62 => 'Kalimantan Tengah',
+        63 => 'Kalimantan Selatan',
+        64 => 'Kalimantan Timur',
+        65 => 'Kalimantan Utara',
+        71 => 'Sulawesi Utara',
+        72 => 'Sulawesi Tengah',
+        73 => 'Sulawesi Selatan',
+        74 => 'Sulawesi Tenggara',
+        75 => 'Gorontalo',
+        76 => 'Sulawesi Barat',
+        81 => 'Maluku',
+        82 => 'Maluku Utara',
+        91 => 'Papua',
+        92 => 'Papua Barat',
+        93 => 'Papua Selatan',
+        94 => 'Papua Tengah',
+        95 => 'Papua Pegunungan',
+        96 => 'Papua Barat Daya',
+    ];
+
     public const DOCUMENTS = [
         'sumpah' => ['user_oath_doc', 'Dokumen sumpah advokat'],
         'ijazah' => ['user_title_doc', 'Ijazah'],
@@ -21,6 +63,7 @@ class LegacyMemberArchive
 
     public function sections(object $record, LegacyAai $legacy): array
     {
+        $cities = $legacy->cityLabels();
         $groups = [
             'Identitas dan kontak' => [
                 'Nama lengkap' => $record->full_name, 'Nama pada kartu' => $record->user_card_name,
@@ -33,16 +76,17 @@ class LegacyMemberArchive
             'Keanggotaan' => [
                 'NIA pada arsip' => $record->_user_member_id, 'NIA alternatif' => $record->user_member_id,
                 'Status' => $this->status($record), 'Jenis anggota' => $record->user_member_type,
-                'Pengurus / DPC' => $record->user_board, 'Wilayah' => $record->user_board_area,
+                'Pengurus / DPC' => $record->user_board,
+                'Wilayah' => $legacy->cityLabel($cities + self::PROVINCES, $record->user_board_area) ?? $record->user_board_area,
                 'Jabatan' => $record->user_management_position,
                 'Tanggal pendaftaran' => $this->date($record->user_registered),
                 'Tanggal verifikasi' => $this->date($record->_um_verified_date),
                 'Masa berlaku' => $legacy->expiry($record)?->format('d/m/Y'),
                 'Visibilitas arsip' => $legacy->hidden($record) ? 'Disembunyikan' : 'Tidak ditandai tersembunyi',
             ],
-            'Alamat domisili' => $this->address($record, 'home'),
+            'Alamat domisili' => $this->address($record, 'home', $legacy, $cities),
             'Kantor' => ['Nama kantor' => $record->user_address_office_name]
-                + $this->address($record, 'office') + [
+                + $this->address($record, 'office', $legacy, $cities) + [
                     'Email kantor' => $record->user_address_office_email,
                     'Telepon kantor' => $record->user_address_office_phone,
                     'Faks' => $record->user_address_office_fax,
@@ -104,14 +148,17 @@ class LegacyMemberArchive
         };
     }
 
-    private function address(object $record, string $kind): array
+    private function address(object $record, string $kind, LegacyAai $legacy, array $cities): array
     {
         $prefix = 'user_address_'.$kind;
+        $city = $record->{$prefix.'_city'};
+        $province = $record->{$prefix.'_province'};
 
         return [
             'Alamat' => $record->$prefix, 'Kelurahan' => $record->{$prefix.'_urban'},
-            'Kecamatan' => $record->{$prefix.'_district'}, 'Kota / kabupaten' => $record->{$prefix.'_city'},
-            'Provinsi' => $record->{$prefix.'_province'}, 'Kode pos' => $record->{$prefix.'_postcode'},
+            'Kecamatan' => $record->{$prefix.'_district'}, 'Kota / kabupaten' => $legacy->cityLabel($cities, $city) ?? $city,
+            'Provinsi' => self::PROVINCES[trim((string) $province)] ?? $province,
+            'Kode pos' => $record->{$prefix.'_postcode'},
         ];
     }
 

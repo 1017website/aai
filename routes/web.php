@@ -94,6 +94,8 @@ Route::middleware(PrivatePage::class)->group(function () {
                     Route::put('/halaman/{page}', [SiteCmsController::class, 'update'])->name('pages.update');
                     Route::get('/menu', [SiteCmsController::class, 'navigation'])->name('navigation');
                     Route::put('/menu', [SiteCmsController::class, 'saveNavigation'])->name('navigation.update');
+                    Route::get('/pembayaran', [SiteCmsController::class, 'paymentSettings'])->name('payments');
+                    Route::put('/pembayaran', [SiteCmsController::class, 'savePaymentSettings'])->name('payments.update');
                     Route::get('/pendidikan/{id}', [SiteCmsController::class, 'program'])->whereNumber('id')->name('programs.edit');
                     Route::put('/pendidikan/{id}', [SiteCmsController::class, 'updateProgram'])->whereNumber('id')->name('programs.update');
                     Route::get('/pemeliharaan', [CmsMaintenanceController::class, 'index'])->name('maintenance');

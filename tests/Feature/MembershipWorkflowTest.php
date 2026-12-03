@@ -33,8 +33,25 @@ class MembershipWorkflowTest extends TestCase
             foreach (['user_member_id', '_user_member_id', 'user_email', 'account_status', '_um_verified',
                 'hide_in_members', 'user_expiry_date', 'user_card_name', 'full_name', 'display_name',
                 'user_address_office_city', 'user_address_home_city', 'user_address_office_name',
-                'profile_photo', 'user_title_doc'] as $column) {
+                'user_board_area', 'user_address_home_province', 'user_address_office_province',
+                'profile_photo', 'user_nik', 'gender', 'birth_date', 'mobile_number', 'phone_number', 'whatsapp',
+                'description', 'user_member_type', 'user_board', 'user_management_position', 'user_registered',
+                '_um_verified_date', 'user_address_office_email', 'user_address_office_phone', 'user_address_office_fax',
+                'user_oath_court', 'user_oath_date', 'user_reference_name_1', 'user_reference_mobile_1',
+                'user_reference_confirm_1', 'user_reference_name_2', 'user_reference_mobile_2', 'user_reference_confirm_2',
+                'user_payment_code', 'user_payment_done', 'user_payment_date', 'user_payment_done_ext', 'user_payment_date_ext',
+                'user_oath_doc', 'user_payment_proof', 'user_payment_proof_ext'] as $column) {
                 $table->string($column)->nullable();
+            }
+            foreach (['home', 'office'] as $kind) {
+                foreach (['', '_urban', '_district', '_postcode'] as $suffix) {
+                    $table->string('user_address_'.$kind.$suffix)->nullable();
+                }
+            }
+            foreach (['', '_ext', '_s2', '_s2_ext', '_s3', '_s3_ext', '_other'] as $suffix) {
+                foreach (['user_title', 'user_title_university', 'user_title_year', 'user_title_doc'] as $column) {
+                    $table->string($column.$suffix)->nullable();
+                }
             }
         });
         DB::table('city_code')->insert(['city' => 'Bandung']);
@@ -67,6 +84,11 @@ class MembershipWorkflowTest extends TestCase
         $this->get(route('staff.members.export'))->assertForbidden();
 
         $this->actingAs(User::factory()->create(['staff' => true]));
+        $this->get(route('staff.members', ['q' => 'Kota Bandung']))
+            ->assertOk()->assertSee('=Arsip Uji')->assertSee('Anggota Portal')
+            ->assertSee('Kota Bandung')->assertDontSee('32.73')->assertDontSee('Arsip Wilayah Kosong');
+        $this->get(route('staff.members', ['q' => '32.73']))
+            ->assertOk()->assertSee('=Arsip Uji')->assertSee('Kota Bandung');
         $this->get(route('staff.members.report'))
             ->assertOk()->assertSee('3 entri ditampilkan')->assertSee('Wilayah belum tercatat');
         $this->get(route('staff.members.report', ['kota' => 'Kota Bandung']))
@@ -93,9 +115,39 @@ class MembershipWorkflowTest extends TestCase
         }
     }
 
+    public function test_staff_can_replace_legacy_payment_instructions_from_the_cms(): void
+    {
+        config(['aai.payment_instructions' => 'Instruksi transfer sebelumnya.']);
+        $member = User::factory()->create();
+        $member->membership()->create(['stage' => 'profile']);
+        $staff = User::factory()->create(['staff' => true]);
+        $settings = route('staff.cms.payments');
+        $save = route('staff.cms.payments.update');
+
+        $this->actingAs($member)->get($settings)->assertForbidden();
+        $this->put($save, ['instructions' => 'Perubahan tanpa izin'])->assertForbidden();
+        $this->get(route('anggota'))->assertOk()->assertSee('Instruksi transfer sebelumnya.');
+
+        $this->actingAs($staff)->get($settings)->assertOk()->assertSee('Instruksi transfer sebelumnya.');
+        $this->put($save, ['instructions' => str_repeat('a', 6001)])->assertSessionHasErrors('instructions');
+        $instructions = "Transfer Rp150.000 ke Bank Uji.\nNomor rekening 000123.";
+        $this->put($save, ['instructions' => $instructions])->assertRedirect($settings)->assertSessionHasNoErrors();
+        $this->get($settings)->assertOk()->assertSee($instructions);
+        $this->actingAs($member)->get(route('anggota'))->assertOk()->assertSee($instructions)
+            ->assertDontSee('Instruksi transfer sebelumnya.');
+
+        $this->actingAs($staff)->put($save, ['instructions' => ''])->assertRedirect($settings);
+        $this->actingAs($member)->get(route('anggota'))->assertOk()
+            ->assertSee('Hubungi sekretariat untuk nominal dan tujuan pembayaran.')
+            ->assertDontSee('Instruksi transfer sebelumnya.')->assertDontSee('Nomor rekening 000123.');
+    }
+
     public function test_registration_review_payment_card_and_publication_use_server_state(): void
     {
         config(['mail.default' => 'array']);
+        $this->get(route('daftar'))->assertOk()->assertSee('Cari kota atau kabupaten')
+            ->assertSee('name="city" required', false)->assertSee('aai/city-picker.js')
+            ->assertSee('type="date" name="oath_on"', false)->assertSee('aai/portal-fields.js');
         $this->post(route('register.store'), [
             'name' => 'Anggota Uji Alur', 'email' => 'anggota@example.test', 'city' => 'Bandung',
             'oath_on' => '2020-01-01', 'oath_location' => 'Bandung',
@@ -123,13 +175,32 @@ class MembershipWorkflowTest extends TestCase
         $this->post(route('staff.update', $member), ['decision' => 'approve'])->assertRedirect();
         $this->assertSame('profile', $member->fresh()->stage);
 
+        $this->actingAs($user->fresh())->get(route('anggota'))->assertOk()
+            ->assertSee('Pilih berkas')->assertSee('Belum ada berkas')->assertSee('name="proof"', false)
+            ->assertSee('id="proof-formats"', false)->assertSee('aai/member-forms.js');
         $pdf = fn () => UploadedFile::fake()->createWithContent('berkas.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
-        $this->actingAs($user->fresh())->post(route('member.profile'), [
+        $headers = ['Accept' => 'application/json'];
+        $profile = [
             'city' => 'Bandung', 'oath_on' => '2020-01-01', 'oath_location' => 'Bandung',
             'reference_one' => 'Referensi Satu', 'reference_two' => 'Referensi Dua',
+        ];
+        $this->post(route('member.profile'), array_replace($profile, [
+            'reference_two' => $profile['reference_one'], 'identity' => $pdf(),
+        ]), $headers)->assertUnprocessable()->assertJsonPath('errors.reference_two.0',
+            'Referensi anggota 2 harus berbeda dari referensi anggota 1.');
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertNull($member->fresh()->identity);
+
+        $redirect = route('anggota', absolute: false);
+        $this->post(route('member.profile'), $profile + [
             'identity' => $pdf(), 'diploma' => $pdf(), 'oath_document' => $pdf(),
-        ])->assertSessionHasNoErrors();
-        $this->post(route('member.proof'), ['proof' => $pdf()])->assertSessionHasNoErrors();
+        ], $headers)->assertOk()->assertJsonPath('redirect', $redirect)->assertSessionHas('status', 'Profil telah disimpan.');
+        $this->post(route('member.submit'), [], $headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('profile');
+        $this->post(route('member.proof'), [], $headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('proof');
+        $this->post(route('member.proof'), ['proof' => $pdf()], $headers)
+            ->assertOk()->assertJsonPath('redirect', $redirect);
         $identity = route('member.file', [$member, 'identity']);
         $this->get($identity)->assertOk()->assertSee('Pratinjau berkas');
         $this->get($identity.'?isi=1')->assertOk()->assertHeader('content-type', 'application/pdf');
@@ -194,6 +265,7 @@ class MembershipWorkflowTest extends TestCase
             '_user_member_id' => '010000000010', 'user_email' => 'lama@example.test',
             'account_status' => 'approved', '_um_verified' => 'verified', 'display_name' => 'Anggota Lama Uji',
         ]);
+        $this->get(route('activation.request'))->assertOk()->assertSee('Aktifkan akun portal satu kali');
         $this->post(route('activation.send'), ['nia' => '010000000010'])->assertRedirect();
         $messages = app('mailer')->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);
@@ -209,6 +281,7 @@ class MembershipWorkflowTest extends TestCase
         $this->assertTrue($user->hasVerifiedEmail());
         $this->assertSame($legacyId, $user->membership->legacy_id);
         $this->assertSame('verified', $user->membership->stage);
+        $this->assertNotNull($user->membership->card_token);
         $this->post($link[0], ['password' => 'different-password', 'password_confirmation' => 'different-password'])->assertSessionHasErrors('password');
         $this->assertDatabaseCount('users', 1);
     }
@@ -252,6 +325,28 @@ class MembershipWorkflowTest extends TestCase
         $this->get($document.'?unduh=1')->assertOk()->assertDownload('ijazah.pdf');
         $this->get(route('staff.members.legacy.document', [$invalid, 'ijazah']))->assertNotFound();
         $this->get(route('staff.members.legacy.document', [$record, 'unlisted']))->assertNotFound();
+    }
+
+    public function test_legacy_detail_displays_region_names_and_preserves_member_numbers(): void
+    {
+        DB::table('city_code')->insert([
+            ['city' => 'Kota Adm. Jakarta Barat', 'city_code' => '31.73'],
+            ['city' => 'Kota Adm. Jakarta Selatan', 'city_code' => '31.74'],
+        ]);
+        $record = DB::table('aaion_all_fields')->insertGetId([
+            'user_member_id' => '11.02.01996',
+            'user_board_area' => '31.74',
+            'user_address_home_city' => '31.73', 'user_address_home_province' => '31',
+            'user_address_office_city' => '31.74', 'user_address_office_province' => '31',
+        ]);
+        $papuaRecord = DB::table('aaion_all_fields')->insertGetId(['user_address_home_province' => '92']);
+
+        $this->actingAs(User::factory()->create(['staff' => true]));
+        $this->get(route('staff.members.legacy.show', $record))->assertOk()
+            ->assertSeeInOrder(['11.02.01996', 'Wilayah', 'Kota Adm. Jakarta Selatan', 'Alamat domisili',
+                'Kota Adm. Jakarta Barat', 'DKI Jakarta', 'Kantor', 'Kota Adm. Jakarta Selatan', 'DKI Jakarta'])
+            ->assertDontSee('31.73')->assertDontSee('31.74');
+        $this->get(route('staff.members.legacy.show', $papuaRecord))->assertOk()->assertSee('Papua Barat');
     }
 
     public function test_password_reset_uses_indonesian_email_and_the_original_token(): void

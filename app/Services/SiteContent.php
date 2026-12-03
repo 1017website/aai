@@ -77,6 +77,11 @@ class SiteContent
         return array_map(fn ($item) => $item['label'], array_filter($this->menu(), fn ($item) => $item['visible']));
     }
 
+    public function paymentInstructions(): string
+    {
+        return $this->data('membership:payments')['instructions'] ?? (string) config('aai.payment_instructions');
+    }
+
     public function programs(LegacyAai $legacy): Collection
     {
         $overrides = SiteContentEntry::query()->where('key', 'like', 'ppa:%')->get()->keyBy('key');

@@ -16,21 +16,26 @@ class LegacyStaffController extends Controller
     {
         $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $query = $data['q'] ?? '';
+        $cityLabels = $legacy->cityLabels();
         $records = DB::table('aaion_all_fields');
         $portal = Membership::with('user')->whereNull('legacy_id')->where('stage', 'verified');
         if ($query !== '') {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
             $number = strtoupper(bin2hex(LegacyAai::normalize($query)));
+            $cityKeys = array_keys(array_filter($cityLabels, fn (string $label) => mb_stripos($label, $query) !== false));
             $records->where(fn ($builder) => $builder->whereRaw("display_name LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("full_name LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("user_card_name LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("user_email LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("user_address_office_city LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("user_address_home_city LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereIn(DB::raw('UPPER(TRIM(user_address_office_city))'), $cityKeys)
+                ->orWhereIn(DB::raw('UPPER(TRIM(user_address_home_city))'), $cityKeys)
                 ->orWhereRaw('HEX(UPPER(TRIM(user_member_id))) = ?', [$number])
                 ->orWhereRaw('HEX(UPPER(TRIM(_user_member_id))) = ?', [$number]));
             $portal->where(fn ($builder) => $builder->where('nia', LegacyAai::normalize($query))
                 ->orWhereRaw("city LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereIn(DB::raw('UPPER(TRIM(city))'), $cityKeys)
                 ->orWhereHas('user', fn ($users) => $users->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("email LIKE ? ESCAPE '!'", [$pattern])));
         }
@@ -50,17 +55,17 @@ class LegacyStaffController extends Controller
         $accounts = Membership::whereIn('legacy_id', $legacyRows->pluck('ID'))->get()->keyBy('legacy_id');
 
         $rows = $portalRows->toBase()->map(fn ($member) => [
-            'name' => $member->user->name, 'nia' => $member->nia, 'city' => $member->city,
+            'name' => $member->user->name, 'nia' => $member->nia, 'city' => $legacy->cityLabel($cityLabels, $member->city),
             'status' => config('aai.stages.'.$member->stage),
             'photo' => $member->photo ? route('member.file', [$member, 'photo']) : null,
             'detail' => route('staff.show', ['member' => $member, 'dari' => 'anggota']), 'account' => null, 'active' => true,
-        ])->concat($legacyRows->map(function ($record) use ($legacy, $archive, $accounts, $query, $page) {
+        ])->concat($legacyRows->map(function ($record) use ($legacy, $archive, $accounts, $cityLabels, $query, $page) {
             $account = $accounts->get($record->ID);
 
             return [
                 'name' => $legacy->name($record),
                 'nia' => $account?->nia ?: (trim((string) $record->_user_member_id) ?: trim((string) $record->user_member_id)),
-                'city' => $account?->city ?: (trim((string) $record->user_address_office_city) ?: trim((string) $record->user_address_home_city)),
+                'city' => $legacy->cityLabel($cityLabels, $account?->city, $record->user_address_office_city, $record->user_address_home_city),
                 'status' => $account ? config('aai.stages.'.$account->stage) : $archive->status($record),
                 'photo' => $account?->photo
                     ? route('member.file', [$account, 'photo'])

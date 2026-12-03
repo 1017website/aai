@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Membership;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
-use Illuminate\Support\Str;
 
 class MemberReport
 {
@@ -15,18 +14,14 @@ class MemberReport
 
     public function rows(): LazyCollection
     {
-        $cities = [];
-        foreach (DB::table('city_code')->get(['city', 'city_code']) as $city) {
-            $cities[LegacyAai::normalize($city->city)] = $city->city;
-            $cities[trim((string) $city->city_code)] = $city->city;
-        }
+        $cities = $this->legacy->cityLabels();
 
         $portal = Membership::with('user:id,name')
             ->whereNull('legacy_id')->where('stage', 'verified')->lazyById()
             ->map(fn (Membership $member) => [
                 'name' => $member->user->name,
                 'nia' => $member->nia,
-                'city' => $this->city($cities, $member->city),
+                'city' => $this->legacy->cityLabel($cities, $member->city) ?? self::UNKNOWN_CITY,
                 'status' => config('aai.stages.'.$member->stage),
                 'source' => 'Portal',
             ]);
@@ -42,27 +37,11 @@ class MemberReport
             ->map(fn (object $record) => [
                 'name' => $this->legacy->name($record),
                 'nia' => $record->portal_nia ?: (trim((string) $record->_user_member_id) ?: trim((string) $record->user_member_id)),
-                'city' => $this->city($cities, $record->portal_city, $record->user_address_office_city, $record->user_address_home_city),
+                'city' => $this->legacy->cityLabel($cities, $record->portal_city, $record->user_address_office_city, $record->user_address_home_city) ?? self::UNKNOWN_CITY,
                 'status' => $record->portal_stage ? config('aai.stages.'.$record->portal_stage) : $this->archive->status($record),
                 'source' => $record->portal_stage ? 'Arsip dan portal' : 'Arsip',
             ]);
 
         return $portal->concat($legacy);
-    }
-
-    private function city(array $cities, ?string ...$values): string
-    {
-        foreach ($values as $value) {
-            $value = Str::squish($value ?? '');
-            $label = $cities[LegacyAai::normalize($value)] ?? null;
-            if ($value !== '' && $label !== null) {
-                return $label;
-            }
-            if ($value !== '' && $value !== '-' && ! is_numeric($value)) {
-                return $value;
-            }
-        }
-
-        return self::UNKNOWN_CITY;
     }
 }

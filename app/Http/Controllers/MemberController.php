@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Membership;
 use App\Services\LegacyAai;
 use App\Services\PrivateDocument;
+use App\Services\SiteContent;
 use Closure;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +23,7 @@ class MemberController extends Controller
         return to_route($request->user()->staff ? 'sekretariat' : 'anggota');
     }
 
-    public function show(Request $request, LegacyAai $legacy)
+    public function show(Request $request, LegacyAai $legacy, SiteContent $content)
     {
         $member = $request->user()->membership()->firstOrFail();
 
@@ -28,6 +31,7 @@ class MemberController extends Controller
             'member' => $member,
             'cities' => $member->editable() ? $legacy->cityNames() : collect(),
             'payments' => $member->payments()->latest('id')->get(),
+            'paymentInstructions' => $content->paymentInstructions(),
             'hasLegacyPhoto' => ! $member->photo && $member->legacy_id && $legacy->photo($member->legacy_id),
         ]);
     }
@@ -45,6 +49,8 @@ class MemberController extends Controller
             'identity' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
             'diploma' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
             'oath_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+        ], [
+            'reference_two.different' => 'Referensi anggota 2 harus berbeda dari referensi anggota 1.',
         ]);
         if (! $legacy->cityNames()->containsStrict($data['city'])) {
             throw ValidationException::withMessages(['city' => 'Pilih kota atau kabupaten dari daftar.']);
@@ -60,7 +66,7 @@ class MemberController extends Controller
             return array_filter($previous);
         });
 
-        return back()->with('status', 'Profil telah disimpan.');
+        return $this->memberFormSaved($request, 'Profil telah disimpan.');
     }
 
     public function proof(Request $request)
@@ -79,7 +85,7 @@ class MemberController extends Controller
             return [];
         });
 
-        return back()->with('status', 'Bukti pembayaran dikirim ke sekretariat.');
+        return $this->memberFormSaved($request, 'Bukti pembayaran dikirim ke sekretariat.');
     }
 
     public function submit(Request $request)
@@ -95,7 +101,7 @@ class MemberController extends Controller
             $member->update(['stage' => 'review', 'note' => null]);
         });
 
-        return back()->with('status', 'Pengajuan verifikasi dikirim.');
+        return $this->memberFormSaved($request, 'Pengajuan verifikasi dikirim.');
     }
 
     public function visibility(Request $request)
@@ -104,7 +110,18 @@ class MemberController extends Controller
         abort_unless($member->stage === 'verified', 403);
         $member->update(['directory_visible' => $request->boolean('directory_visible')]);
 
-        return back()->with('status', 'Pengaturan direktori dan verifikasi telah disimpan.');
+        return $this->memberFormSaved($request, 'Pengaturan direktori dan verifikasi telah disimpan.');
+    }
+
+    private function memberFormSaved(Request $request, string $status): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            $request->session()->flash('status', $status);
+
+            return response()->json(['redirect' => route('anggota', absolute: false)]);
+        }
+
+        return back()->with('status', $status);
     }
 
     public function file(Request $request, LegacyAai $legacy, PrivateDocument $preview, Membership $member, string $kind)

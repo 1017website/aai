@@ -168,6 +168,7 @@ class SiteCmsTest extends TestCase
         ];
         app(SiteContent::class)->store('popup', $data + ['video_id' => 'AbCdEfG1234']);
         $this->get(route('beranda'))->assertSee('Video AAI')
+            ->assertSee('Minimize')
             ->assertSee('youtube-nocookie.com/embed/AbCdEfG1234')
             ->assertDontSee('Siaran langsung')->assertDontSee('live-dock-dot')
             ->assertDontSee('<h2>LIVE</h2>', false)->assertDontSee('Buka di YouTube');

@@ -92,6 +92,21 @@ class SiteCmsController extends Controller
         return view('portal.cms.navigation', ['menu' => $content->menu()]);
     }
 
+    public function paymentSettings(SiteContent $content)
+    {
+        return view('portal.cms.payments', ['instructions' => $content->paymentInstructions()]);
+    }
+
+    public function savePaymentSettings(Request $request, SiteContent $content)
+    {
+        $data = $request->validate(['instructions' => ['present', 'nullable', 'string', 'max:6000']], [], [
+            'instructions' => 'instruksi pembayaran',
+        ]);
+        $content->store('membership:payments', ['instructions' => $data['instructions'] ?? '']);
+
+        return to_route('staff.cms.payments')->with('status', 'Instruksi pembayaran disimpan.');
+    }
+
     public function saveNavigation(Request $request, SiteContent $content)
     {
         $routes = array_keys(config('aai_site.navigation'));
