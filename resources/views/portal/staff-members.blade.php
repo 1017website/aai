@@ -1,7 +1,12 @@
 @extends('layouts.staff')
 @section('title', 'Daftar anggota | AAI Officium Nobile')
 @section('content')
-@include('partials.staff-heading', ['title' => 'Daftar anggota', 'description' => 'Cari profil, foto, dan berkas keanggotaan AAI.'])
+@include('partials.staff-heading', [
+    'title' => 'Daftar anggota',
+    'description' => 'Cari profil, foto, dan berkas keanggotaan AAI.',
+    'actionUrl' => route('staff.members.report'),
+    'actionLabel' => 'Sebaran & ekspor',
+])
 @include('partials.feedback')
 <section class="panel staff-panel">
         <form class="tabletools staff-filters" method="get" action="{{ route('staff.members') }}">

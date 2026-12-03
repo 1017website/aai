@@ -10,12 +10,12 @@
             @include('partials.site-announcement', ['forceOpen' => true])
         @endif
         @if ($announcement['broadcast'])
-            <p>YouTube Live tampil di kanan bawah. Gunakan kontrol pemutar untuk memutar video atau menyalakan suara.</p>
+            <p>Panel video tampil di kanan bawah. Gunakan kontrol pemutar untuk memutar video atau menyalakan suara.</p>
             @include('partials.site-live', ['broadcast' => $announcement['broadcast'], 'forceOpen' => true])
         @endif
         <script defer src="{{ asset('aai/site-announcement.js') }}"></script>
     @else
-        <p>Belum ada berita atau siaran yang aktif.</p>
+        <p>Belum ada berita atau video yang aktif.</p>
     @endif
     <a class="textlink" href="{{ route('staff.cms.popup') }}">Kembali ke pengaturan</a>
 </div>

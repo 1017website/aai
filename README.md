@@ -4,7 +4,7 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 
 ## Menjalankan lokal
 
-1. Gunakan PHP 8.2 atau 8.3 dengan ekstensi PDO MySQL, fileinfo, dan mbstring. Jalankan composer install, lalu salin .env.example ke .env.
+1. Gunakan PHP 8.2 atau 8.3 dengan ekstensi PDO MySQL, fileinfo, mbstring, dan ekstensi yang diperlukan PhpSpreadsheet untuk ekspor Excel (termasuk ZIP dan GD). Jalankan composer install, lalu salin .env.example ke .env.
 2. Buat satu database MySQL atau MariaDB di hosting lalu isi DB_* di .env. Ekspor dan impor database aai_portal lengkap agar tabel portal, akun, pengaturan CMS, data anggota lama dan PPA ikut terbawa. Tabel warisan di dalamnya bernama aaion_all_fields, city_code, ppa, dan ppa_all_fields.
 3. Untuk pemasangan baru, buat APP_KEY dengan php artisan key:generate. Jalankan php artisan migrate untuk menerapkan migrasi yang belum berjalan. Pada database kosong, siapkan juga tabel warisan dari ekspor data sebelum memakai portal.
 4. Unggah folder arsip member ke storage/app/private/member dan pertahankan subfolder ID anggota. Variabel AAI_LEGACY_PHOTOS dapat dibiarkan kosong untuk menggunakan lokasi itu, atau diisi untuk menunjuk direktori privat lainnya. Unggahan portal disimpan di storage/app/private/members.
@@ -18,13 +18,14 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 - Petugas mengelola persetujuan awal, permintaan revisi, pemeriksaan iuran, penerbitan kartu, dan publikasi. Petugas memasukkan NIA resmi dan tanggal berlaku saat menerbitkan kartu, serta tanggal berlaku baru saat menyetujui perpanjangan.
 - Pembayaran ditangani lewat pemeriksaan bukti transfer. Isi AAI_PAYMENT_INSTRUCTIONS untuk menampilkan nominal dan instruksi transfer yang sudah disetujui.
 - Verifikasi publik menerima NIA lengkap atau QR kartu Laravel. Hasil terbatas pada nama dan status. Pilihan penyembunyian pada arsip lama dihormati, dan anggota baru memilih apakah akan ditampilkan. Direktori nama dan kota tersedia setelah masuk sebagai anggota terverifikasi atau petugas.
+- Sekretariat → Anggota → Sebaran & ekspor menyediakan rekap kota/kabupaten dan unduhan Excel (.xlsx) seluruh anggota atau satu wilayah. Data portal dan arsip yang terhubung dihitung sekali. Kode kota arsip diterjemahkan menggunakan city_code.
 - Foto profil lama dibaca berdasarkan ID anggota dan nama foto pada arsip. Portal menayangkan foto secara privat. Dokumen dalam folder warisan tetap disimpan di arsip sumber.
 
 ## CMS Situs
 
 Masuk sebagai sekretariat lalu pilih CMS Situs. Tab Halaman mengatur isi sembilan halaman publik, termasuk kontak bersama dan informasi angkatan PPA. Tab Menu navigasi mengatur nama, urutan, dan keterlihatan menu utama. Tab Artikel menampilkan artikel bawaan, draf, dan artikel terbit. Perubahan angkatan PPA disimpan sebagai penyesuaian CMS. Tabel sumber PPA tetap tersedia di database aplikasi.
 
-Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup mengatur artikel terbit, video YouTube Live, dan halaman penayangan. Berita dan siaran dapat diaktifkan terpisah. Popup berita tampil sekali per sesi tab dan bisa dibuka kembali dari bagian atas situs. YouTube Live tersedia di panel kanan bawah yang dapat diciutkan. Autoplay tanpa suara aktif secara bawaan dan bisa diubah dari tab Popup. Pada ponsel, autoplay dimulai setelah panel dibuka.
+Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup mengatur artikel terbit, video atau siaran YouTube, serta video dari tautan langsung MP4 atau WebM, dan halaman penayangan. Berita dan video dapat diaktifkan terpisah. Popup berita dapat memuat beberapa artikel yang bisa digeser. Popup tampil sekali per sesi tab dan bisa dibuka kembali dari bagian atas situs. Video tersedia di panel kanan bawah yang dapat diciutkan. Autoplay tanpa suara aktif secara bawaan dan bisa diubah dari tab Popup. Pada ponsel, autoplay dimulai setelah panel dibuka.
 
 ## Pemeliharaan dari CMS
 

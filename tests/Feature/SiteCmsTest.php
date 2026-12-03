@@ -53,9 +53,11 @@ class SiteCmsTest extends TestCase
     public function test_seeded_and_new_articles_can_be_managed_in_the_cms(): void
     {
         $staff = User::factory()->create(['staff' => true]);
-        $starter = Publication::where('slug', 'sejarah-aai')->sole();
-        $this->get(route('baca', $starter->slug))->assertOk()->assertSee('Berdiri di Jakarta');
-        $this->actingAs($staff)->get(route('staff.cms.articles'))->assertOk()->assertSee($starter->title);
+        $poster = Publication::where('slug', 'dirgahayu-babinkum-dan-ham-tni-ke-51')->sole();
+        $this->get(route('baca', $poster->slug))->assertOk()->assertSee('babinkum-ham-tni-51.webp');
+        $this->get(route('baca', 'sejarah-aai'))->assertNotFound();
+        $this->actingAs($staff)->get(route('staff.cms.articles'))->assertOk()->assertSee($poster->title);
+        $this->get(route('staff.cms.articles.edit', $poster))->assertOk()->assertSee('Poster HUT ke-51 Babinkum dan HAM TNI');
         $data = [
             'title' => 'Artikel CMS Uji', 'category' => 'Berita', 'image' => 'desk',
             'summary' => 'Ringkasan artikel CMS.',
@@ -77,7 +79,7 @@ class SiteCmsTest extends TestCase
 
     public function test_site_popup_is_staff_managed_and_shows_only_public_content(): void
     {
-        $article = Publication::where('slug', 'sejarah-aai')->sole();
+        $article = Publication::where('slug', 'rapat-final-pelantikan-dpp-aai-2026-2031')->sole();
         $admin = User::factory()->create(['staff' => true]);
         $data = [
             'heading' => 'Pemberitahuan AAI', 'location' => 'home',
@@ -113,6 +115,79 @@ class SiteCmsTest extends TestCase
         $article->update(['is_published' => false]);
         $this->get(route('beranda'))->assertSee('Rapat terbuka')->assertDontSee('Baca berita')
             ->assertDontSee('id="site-announcement"', false)->assertSee('class="live-dock-player"', false);
+    }
+
+    public function test_popup_shows_selected_published_articles_in_order(): void
+    {
+        $agenda = Publication::where('slug', 'agenda-rapat-dan-pelantikan-dpp-aai-2026')->sole();
+        $meeting = Publication::where('slug', 'rapat-final-pelantikan-dpp-aai-2026-2031')->sole();
+        $draft = Publication::where('slug', 'aai-gandeng-ubaya-dan-untar')->sole();
+        $draft->update(['is_published' => false]);
+        $this->actingAs(User::factory()->create(['staff' => true]));
+
+        $data = [
+            'heading' => 'Informasi AAI', 'location' => 'home',
+            'news_enabled' => true, 'live_enabled' => false,
+        ];
+        $this->put(route('staff.cms.popup.update'), $data)->assertSessionHasErrors('article_ids');
+        $this->put(route('staff.cms.popup.update'), $data + [
+            'article_ids' => [$agenda->id, $draft->id],
+        ])->assertSessionHasErrors('article_ids.1');
+        $this->put(route('staff.cms.popup.update'), $data + [
+            'article_ids' => [$meeting->id, $agenda->id],
+        ])->assertSessionHasNoErrors();
+
+        $this->get(route('staff.cms.popup.preview'))->assertOk()
+            ->assertSeeInOrder([$agenda->title, $meeting->title])
+            ->assertSee('1 dari 2')->assertSee('data-announcement-step="1"', false)
+            ->assertDontSee($draft->title);
+        $this->get(route('staff.cms.popup'))->assertSee('name="article_ids[]"', false)
+            ->assertSee('name="featured_article_id"', false);
+
+        $this->put(route('staff.cms.popup.update'), $data + [
+            'article_ids' => [$agenda->id], 'featured_article_id' => $meeting->id,
+        ])->assertSessionHasErrors('featured_article_id');
+        $this->put(route('staff.cms.popup.update'), $data + [
+            'article_ids' => [$agenda->id, $meeting->id], 'featured_article_id' => $meeting->id,
+        ])->assertSessionHasNoErrors();
+        $this->get(route('staff.cms.popup.preview'))
+            ->assertSeeInOrder(['Berita utama', $meeting->title, $agenda->title]);
+
+        $meeting->delete();
+        $this->get(route('beranda'))->assertSee('data-announcement-slide', false)
+            ->assertDontSee('data-announcement-step', false)->assertDontSee($meeting->title)
+            ->assertDontSee('Berita utama');
+    }
+
+    public function test_video_popup_labels_recordings_and_plays_direct_video_without_an_embed(): void
+    {
+        $this->actingAs(User::factory()->create(['staff' => true]));
+        $data = [
+            'heading' => 'Informasi AAI', 'location' => 'home',
+            'news_enabled' => false, 'live_enabled' => true, 'live_title' => 'LIVE',
+        ];
+        app(SiteContent::class)->store('popup', $data + ['video_id' => 'AbCdEfG1234']);
+        $this->get(route('beranda'))->assertSee('Video AAI')
+            ->assertSee('youtube-nocookie.com/embed/AbCdEfG1234')
+            ->assertDontSee('Siaran langsung')->assertDontSee('live-dock-dot')
+            ->assertDontSee('<h2>LIVE</h2>', false)->assertDontSee('Buka di YouTube');
+
+        $this->put(route('staff.cms.popup.update'), $data + [
+            'live_is_broadcast' => true, 'youtube_url' => 'https://youtu.be/ZyXwVuT9876?si=share',
+        ])->assertSessionHasNoErrors();
+        $this->get(route('beranda'))->assertSee('Siaran langsung')->assertSee('live-dock-dot')
+            ->assertSee('youtube-nocookie.com/embed/ZyXwVuT9876');
+
+        $url = 'https://media.example.test/rapat.webm?v=2';
+        $this->put(route('staff.cms.popup.update'), array_replace($data, [
+            'live_is_broadcast' => false, 'live_title' => 'Rekaman rapat', 'youtube_url' => $url,
+        ]))->assertSessionHasNoErrors();
+        $this->get(route('beranda'))->assertSee('Video AAI')->assertSee('Rekaman rapat')
+            ->assertSee('<video class="live-dock-player" data-video-src="'.$url.'"', false)
+            ->assertSee('controls playsinline', false)->assertSee('autoplay muted', false)
+            ->assertDontSee('youtube-nocookie.com')->assertDontSee('live-dock-dot');
+        $this->get(route('staff.cms.popup'))->assertSee($url);
+        $this->get(route('staff.cms.popup.preview'))->assertSee('data-video-src="'.$url.'"', false);
     }
 
     public function test_shared_site_text_updates_the_header_and_footer(): void

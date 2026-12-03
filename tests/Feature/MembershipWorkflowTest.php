@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use Tests\TestCase;
 
 class MembershipWorkflowTest extends TestCase
@@ -22,7 +24,10 @@ class MembershipWorkflowTest extends TestCase
     {
         parent::setUp();
 
-        Schema::create('city_code', fn (Blueprint $table) => $table->string('city'));
+        Schema::create('city_code', function (Blueprint $table) {
+            $table->string('city');
+            $table->string('city_code')->nullable();
+        });
         Schema::create('aaion_all_fields', function (Blueprint $table) {
             $table->id('ID');
             foreach (['user_member_id', '_user_member_id', 'user_email', 'account_status', '_um_verified',
@@ -34,6 +39,58 @@ class MembershipWorkflowTest extends TestCase
         });
         DB::table('city_code')->insert(['city' => 'Bandung']);
         Storage::fake('local');
+    }
+
+    public function test_member_report_and_excel_are_private_and_combine_portal_and_archive(): void
+    {
+        DB::table('city_code')->insert(['city' => 'Kota Bandung', 'city_code' => '32.73']);
+        $archiveId = DB::table('aaion_all_fields')->insertGetId([
+            'user_card_name' => '=Arsip Uji', 'user_member_id' => '00123',
+            'account_status' => 'approved', '_um_verified' => 'verified', 'user_address_home_city' => '32.73',
+        ]);
+        DB::table('aaion_all_fields')->insert([
+            'user_card_name' => 'Arsip Wilayah Kosong', 'account_status' => 'awaiting_admin_review',
+        ]);
+
+        User::factory()->create(['name' => 'Akun terhubung'])->membership()->create([
+            'legacy_id' => $archiveId, 'stage' => 'verified', 'nia' => '00124', 'city' => '32.73',
+        ]);
+        User::factory()->create(['name' => 'Anggota Portal'])->membership()->create([
+            'stage' => 'verified', 'nia' => '00999', 'city' => 'Kota Bandung',
+        ]);
+        User::factory()->create(['name' => 'Calon Anggota'])->membership()->create([
+            'stage' => 'screen', 'city' => 'Kota Bandung',
+        ]);
+
+        $this->get(route('staff.members.export'))->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->get(route('staff.members.report'))->assertForbidden();
+        $this->get(route('staff.members.export'))->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['staff' => true]));
+        $this->get(route('staff.members.report'))
+            ->assertOk()->assertSee('3 entri ditampilkan')->assertSee('Wilayah belum tercatat');
+        $this->get(route('staff.members.report', ['kota' => 'Kota Bandung']))
+            ->assertOk()->assertSee('2 entri ditampilkan')->assertSee('Unduh Excel');
+
+        $response = $this->get(route('staff.members.export', ['kota' => 'Kota Bandung']))
+            ->assertDownload('anggota-aai-'.now('Asia/Jakarta')->toDateString().'.xlsx')
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $file = tempnam(sys_get_temp_dir(), 'aai-test');
+        try {
+            file_put_contents($file, $response->streamedContent());
+            $workbook = (new Xlsx)->load($file);
+            $sheet = $workbook->getActiveSheet();
+            $this->assertSame('Anggota AAI', $sheet->getTitle());
+            $this->assertSame(3, $sheet->getHighestDataRow());
+            $this->assertSame(['Nama', 'NIA', 'Kota/Kabupaten', 'Status keanggotaan', 'Sumber data'], $sheet->rangeToArray('A1:E1')[0]);
+            $this->assertSame(['Anggota Portal', '00999', 'Kota Bandung'], $sheet->rangeToArray('A2:C2')[0]);
+            $this->assertSame(['=Arsip Uji', '00124', 'Kota Bandung'], $sheet->rangeToArray('A3:C3')[0]);
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('A3')->getDataType());
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+            $workbook->disconnectWorksheets();
+        } finally {
+            unlink($file);
+        }
     }
 
     public function test_registration_review_payment_card_and_publication_use_server_state(): void

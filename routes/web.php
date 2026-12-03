@@ -5,6 +5,7 @@ use App\Http\Controllers\CardController;
 use App\Http\Controllers\CmsMaintenanceController;
 use App\Http\Controllers\LegacyStaffController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MemberReportController;
 use App\Http\Controllers\PublicationCmsController;
 use App\Http\Controllers\SiteCmsController;
 use App\Http\Controllers\SiteController;
@@ -25,7 +26,7 @@ Route::get('/pendidikan', [SiteController::class, 'education'])->name('pendidika
 Route::get('/publikasi', [SiteController::class, 'publications'])->name('publikasi');
 Route::get('/publikasi/{slug}', [SiteController::class, 'article'])->name('baca');
 Route::redirect('/organisation', '/organisasi', 301);
-Route::redirect('/about', '/publikasi/sejarah-aai', 301);
+Route::redirect('/about', '/organisasi#perjalanan-aai', 301);
 Route::redirect('/contact', '/kontak', 301);
 Route::redirect('/ppa', '/pendidikan', 301);
 
@@ -76,6 +77,8 @@ Route::middleware(PrivatePage::class)->group(function () {
                 Route::get('/pengajuan', [StaffController::class, 'applications'])->name('staff.applications');
                 Route::get('/iuran', [StaffController::class, 'dues'])->name('staff.dues');
                 Route::get('/anggota', [LegacyStaffController::class, 'index'])->name('staff.members');
+                Route::get('/anggota/sebaran', [MemberReportController::class, 'index'])->name('staff.members.report');
+                Route::get('/anggota/ekspor', [MemberReportController::class, 'export'])->name('staff.members.export');
                 Route::get('/anggota/lama/{legacyId}', [LegacyStaffController::class, 'show'])->whereNumber('legacyId')->name('staff.members.legacy.show');
                 Route::get('/anggota/lama/{legacyId}/berkas/{kind}', [LegacyStaffController::class, 'document'])->whereNumber('legacyId')->name('staff.members.legacy.document');
                 Route::get('/anggota/lama/{legacyId}/foto', [LegacyStaffController::class, 'photo'])->whereNumber('legacyId')->name('staff.members.legacy.photo');

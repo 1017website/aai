@@ -9,17 +9,24 @@ class SiteAnnouncement
 {
     public function settings(): array
     {
-        return array_replace([
+        $settings = array_replace([
             'heading' => 'Informasi AAI',
             'location' => 'home',
             'news_enabled' => false,
             'article_id' => null,
+            'featured_article_id' => null,
             'live_enabled' => false,
+            'live_is_broadcast' => false,
             'live_autoplay' => true,
             'live_title' => null,
             'live_description' => null,
             'video_id' => null,
+            'media_url' => null,
         ], SiteContentEntry::find('popup')?->data ?? []);
+
+        $settings['article_ids'] ??= $settings['article_id'] ? [$settings['article_id']] : [];
+
+        return $settings;
     }
 
     public function visible(bool $home = false, bool $preview = false): ?array
@@ -29,24 +36,37 @@ class SiteAnnouncement
             return null;
         }
 
-        $article = $settings['news_enabled'] && $settings['article_id']
-            ? Publication::where('is_published', true)->find($settings['article_id']) : null;
-        $live = $settings['live_enabled'] && $settings['video_id'];
-        if (! $article && ! $live) {
+        $featuredId = $settings['featured_article_id'];
+        $news = $settings['news_enabled'] && $settings['article_ids']
+            ? Publication::where('is_published', true)->whereIn('id', $settings['article_ids'])
+                ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$featuredId])
+                ->latest('id')->get()
+                ->map(fn (Publication $article) => $article->story() + ['featured' => (string) $article->id === (string) $featuredId])
+                ->all()
+            : [];
+        $mediaUrl = $settings['media_url'];
+        $videoId = $settings['video_id'];
+        $hasVideo = $settings['live_enabled'] && ($mediaUrl || $videoId);
+        if (! $news && ! $hasVideo) {
             return null;
         }
 
-        $news = $article?->story();
+        $title = trim($settings['live_title'] ?? '');
+        if (in_array(strtolower($title), ['live', 'youtube live', 'siaran langsung'], true)) {
+            $title = '';
+        }
         $playerOptions = ['playsinline' => 1];
         if ($settings['live_autoplay']) {
             $playerOptions += ['autoplay' => 1, 'mute' => 1];
         }
-        $broadcast = $live ? [
-            'id' => $settings['video_id'],
-            'title' => $settings['live_title'],
+        $broadcast = $hasVideo ? [
+            'id' => $mediaUrl ? hash('sha256', $mediaUrl) : $videoId,
+            'is_live' => $settings['live_is_broadcast'],
+            'title' => $title,
             'description' => $settings['live_description'],
-            'embed' => 'https://www.youtube-nocookie.com/embed/'.$settings['video_id'].'?'.http_build_query($playerOptions),
-            'watch' => 'https://www.youtube.com/watch?v='.$settings['video_id'],
+            'media_url' => $mediaUrl,
+            'autoplay' => $settings['live_autoplay'],
+            'embed' => $mediaUrl ? null : 'https://www.youtube-nocookie.com/embed/'.$videoId.'?'.http_build_query($playerOptions),
         ] : null;
 
         return [
@@ -57,10 +77,23 @@ class SiteAnnouncement
         ];
     }
 
+    public static function isDirectVideoUrl(string $url): bool
+    {
+        if (! filter_var($url, FILTER_VALIDATE_URL)) {
+            return false;
+        }
+
+        $parts = parse_url($url);
+
+        return strtolower($parts['scheme'] ?? '') === 'https'
+            && ! isset($parts['user']) && ! isset($parts['pass'])
+            && preg_match('/\.(?:mp4|webm)$/iD', $parts['path'] ?? '') === 1;
+    }
+
     public static function videoId(string $url): ?string
     {
         $parts = parse_url($url);
-        if (! $parts || ($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['port'])) {
+        if (! $parts || strtolower($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['port'])) {
             return null;
         }
 

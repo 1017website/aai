@@ -64,7 +64,7 @@ class PublicationCmsController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'min:4', 'max:120'],
             'category' => ['required', Rule::in(Publication::CATEGORIES)],
-            'image' => ['required', Rule::in(['desk', 'library', 'court'])],
+            'image' => ['required', Rule::in(array_keys(Publication::IMAGES))],
             'alt' => ['nullable', 'string', 'max:200'],
             'summary' => ['required', 'string', 'max:240'],
             'is_published' => ['sometimes', 'boolean'],

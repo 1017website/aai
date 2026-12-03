@@ -19,7 +19,7 @@
             @foreach (\App\Models\Publication::CATEGORIES as $category)<option @selected($category === old('category', $article?->category))>{{ $category }}</option>@endforeach
         </select></label>
         <label class="field">Ilustrasi<select name="image">
-            @foreach (['desk' => 'Dokumen', 'library' => 'Perpustakaan', 'court' => 'Arsitektur'] as $image => $label)<option value="{{ $image }}" @selected($image === old('image', $article?->image))>{{ $label }}</option>@endforeach
+            @foreach (\App\Models\Publication::IMAGES as $image => $label)<option value="{{ $image }}" @selected($image === old('image', $article?->image))>{{ $label }}</option>@endforeach
         </select></label>
         <label class="field span2">Deskripsi gambar (opsional)<input name="alt" maxlength="200" value="{{ old('alt', $article?->alt) }}"></label>
         <label class="field span2">Ringkasan<input name="summary" maxlength="240" value="{{ old('summary', $article?->summary) }}" required></label>

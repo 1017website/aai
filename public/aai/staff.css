@@ -177,6 +177,9 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
 .staff-cms .cms-fields[open] > summary { margin-bottom: 6px; }
 .staff-cms .cms-menu-row { padding: 8px 11px 10px; gap: 8px; }
 .staff-cms .cms-popup-grid { align-items: start; }
+.cms-popup-articles { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.cms-popup-articles legend { padding-inline: 4px; font-weight: 600; }
+.cms-popup-articles .checkrow { align-items: flex-start; min-height: 44px; }
 .staff-cms .intro { font-size: .83rem; }
 @media (max-width: 680px) {
     .staff-cms .staff-main { padding: 18px 14px 28px; }
@@ -196,3 +199,13 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
 @media (max-width: 440px) {
     .cms-maintenance-row { flex-direction: column; }
 }
+
+.staff-member-totals {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+    gap: 12px; margin-bottom: 20px;
+}
+.staff-member-distribution th[scope="row"] { text-align: left; font-weight: 600; }
+.staff-member-distribution td { width: 45%; }
+.staff-distribution-count { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.staff-distribution-count meter { display: block; width: 100%; }
+.staff-distribution-count strong { text-align: right; font-variant-numeric: tabular-nums; }
