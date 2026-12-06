@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use Tests\TestCase;
@@ -56,6 +57,41 @@ class MembershipWorkflowTest extends TestCase
         });
         DB::table('city_code')->insert(['city' => 'Bandung']);
         Storage::fake('local');
+    }
+
+    public function test_printed_card_qr_shows_a_direct_public_result_and_respects_name_visibility(): void
+    {
+        $user = User::factory()->create(['name' => 'Anggota Uji QR']);
+        $member = $user->membership()->create([
+            'stage' => 'verified', 'nia' => '12345678910', 'card_token' => (string) Str::uuid(),
+            'expires_on' => today(), 'directory_visible' => false,
+        ]);
+        $qrUrl = route('verifikasi.token', $member->card_token);
+
+        $this->actingAs($user)->get(route('member.card', $member))->assertOk()
+            ->assertSee('data-card-url="'.$qrUrl.'"', false)->assertSee('href="'.$qrUrl.'"', false);
+        $this->post(route('logout'));
+
+        $this->get($qrUrl)->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('Kartu valid')->assertSee('Anggota terdaftar di AAI dan kartu masih aktif.')
+            ->assertDontSee('name="nia"', false)->assertDontSee($user->name)
+            ->assertDontSee($user->email)->assertDontSee($member->nia);
+        $this->post(route('verifikasi.search'), ['nia' => $member->nia])->assertOk()->assertDontSee($user->name);
+
+        $member->update(['directory_visible' => true, 'expires_on' => today()->subDay()]);
+        $this->get($qrUrl)->assertOk()->assertSee('Masa berlaku berakhir')->assertSee($user->name)
+            ->assertDontSee('Kartu valid')->assertDontSee('name="nia"', false);
+
+        $member->update(['expires_on' => null]);
+        $this->get($qrUrl)->assertOk()->assertSee('masa berlaku belum tercatat')->assertDontSee('Kartu valid');
+
+        $member->update(['expires_on' => today()->addYear()]);
+        $this->get($qrUrl)->assertOk()->assertSee('Kartu valid')->assertSee($user->name);
+
+        $member->update(['stage' => 'review']);
+        $this->get($qrUrl)->assertNotFound()->assertSee('Kartu tidak dapat diverifikasi')
+            ->assertDontSee($user->name)->assertDontSee('name="nia"', false);
+        $this->get(route('verifikasi.token', (string) Str::uuid()))->assertNotFound()->assertDontSee('name="nia"', false);
     }
 
     public function test_member_report_and_excel_are_private_and_combine_portal_and_archive(): void

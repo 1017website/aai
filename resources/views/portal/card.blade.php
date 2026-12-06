@@ -26,6 +26,6 @@
         <a class="btn btn-line" href="{{ route('verifikasi.token', $member->card_token) }}">Buka verifikasi</a>
         <a class="textlink" href="{{ $backUrl }}">{{ $staff ? 'Kembali ke detail anggota' : 'Kembali ke keanggotaan saya' }}</a>
     </div>
-    @unless ($member->directory_visible)<p class="intro">Hasil verifikasi QR muncul setelah anggota mengizinkan verifikasi di pengaturan privasi portal.</p>@endunless
+    <p class="intro">Pindai QR untuk melihat status kartu.@unless ($member->directory_visible) Nama anggota mengikuti pengaturan privasi portal.@endunless</p>
 </section>
 @endsection

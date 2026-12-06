@@ -5,12 +5,32 @@ namespace App\Http\Controllers;
 use App\Models\Publication;
 use App\Services\LegacyAai;
 use App\Services\SiteContent;
+use App\Services\SiteSeo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 class SiteController extends Controller
 {
+    public function robots(SiteSeo $seo)
+    {
+        $content = "User-agent: *\nDisallow:\n";
+        if (config('aai_site.indexable')) {
+            $content .= 'Sitemap: '.$seo->url('site.sitemap')."\n";
+        }
+
+        return response($content)->header('Content-Type', 'text/plain; charset=UTF-8');
+    }
+
+    public function sitemap(SiteSeo $seo)
+    {
+        return response()->view('seo.sitemap', [
+            'seo' => $seo,
+            'pages' => SiteSeo::PAGES,
+            'articles' => Publication::where('is_published', true)->orderBy('id')->get(['slug', 'updated_at']),
+        ])->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
     public function home()
     {
         return view('pages.beranda', ['articles' => $this->articles()->take(3), 'activePage' => 'beranda']);

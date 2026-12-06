@@ -114,7 +114,8 @@ class SiteCmsTest extends TestCase
         $this->get($cover)->assertOk();
         $this->get(route('beranda'))->assertSee($cover);
         $this->get(route('publikasi'))->assertSee($cover);
-        $this->get(route('baca', $article->slug))->assertSee($cover)->assertSee('alt="Foto gedung"', false);
+        $this->get(route('baca', $article->slug))->assertSee($cover)->assertSee('alt="Foto gedung"', false)
+            ->assertSee('<meta property="og:image" content="'.$cover.'">', false);
 
         $this->actingAs($staff)->put(route('staff.cms.articles.update', $article), $data + ['image' => 'library'])
             ->assertSessionHasNoErrors();

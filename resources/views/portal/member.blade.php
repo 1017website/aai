@@ -94,7 +94,8 @@
                         <h2>Privasi keanggotaan</h2>
                         <form class="stack" method="post" action="{{ route('member.visibility') }}" data-member-form>
                             @csrf
-                            <label class="checkrow"><input type="checkbox" name="directory_visible" value="1" @checked($member->directory_visible)> Izinkan verifikasi nama dan status melalui kartu serta pencantuman di direktori anggota</label>
+                            <label class="checkrow"><input type="checkbox" name="directory_visible" value="1" @checked($member->directory_visible)> Tampilkan nama saya pada hasil verifikasi kartu dan di direktori anggota</label>
+                            <p class="intro">Pemegang QR dapat melihat status kartu. Verifikasi dengan NIA mengikuti pilihan di atas.</p>
                             <div class="actions"><button type="submit" class="btn btn-line">Simpan pilihan</button></div>
                         </form>
                         <div class="actions"><a href="{{ route('direktori') }}" class="textlink">Buka direktori anggota</a></div>

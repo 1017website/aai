@@ -17,7 +17,7 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 - Anggota lama meminta aktivasi dengan NIA. Tautan bertanda tangan dikirim ke email lama yang tercatat. Nomor yang ambigu dan data tanpa NIA atau email yang sesuai perlu diperiksa sekretariat. Profil peserta PPA tidak digunakan untuk membuat akun anggota.
 - Petugas mengelola persetujuan awal, permintaan revisi, pemeriksaan iuran, penerbitan kartu, dan publikasi. Petugas memasukkan NIA resmi dan tanggal berlaku saat menerbitkan kartu, serta tanggal berlaku baru saat menyetujui perpanjangan.
 - Isi nominal dan instruksi transfer yang sudah disetujui melalui Sekretariat → CMS Situs → Pembayaran. Instruksi tampil di portal anggota, dan sekretariat memeriksa bukti transfer.
-- Verifikasi publik menerima NIA lengkap atau QR kartu Laravel. Hasil terbatas pada nama dan status. Pilihan penyembunyian pada arsip lama dihormati, dan anggota baru memilih apakah akan ditampilkan. Direktori nama dan kota tersedia setelah masuk sebagai anggota terverifikasi atau petugas.
+- QR pada kartu Laravel langsung membuka hasil verifikasi status kartu. Nama tampil jika anggota mengizinkannya. Pencarian manual dengan NIA lengkap tetap mengikuti pilihan privasi anggota dan arsip lama. Direktori nama dan kota tersedia setelah masuk sebagai anggota terverifikasi atau petugas.
 - Sekretariat → Anggota → Sebaran & ekspor menyediakan rekap kota/kabupaten dan unduhan Excel (.xlsx) seluruh anggota atau satu wilayah. Data portal dan arsip yang terhubung dihitung sekali. Kode kota arsip diterjemahkan menggunakan city_code.
 - Foto profil lama dibaca berdasarkan ID anggota dan nama foto pada arsip. Portal menayangkan foto secara privat. Dokumen dalam folder warisan tetap disimpan di arsip sumber.
 
@@ -41,5 +41,7 @@ Di CMS Situs → Pemeliharaan, Developer dapat menjalankan `php artisan migrate`
 - Konfigurasi MAIL_MAILER=smtp beserta kredensial dan alamat pengirim resmi. MAIL_MAILER=log untuk lokal menulis tautan aktivasi, konfirmasi, dan pemulihan ke storage/logs. Gunakan akun uji ketika menguji email dan unggahan.
 - Tentukan nominal iuran dan aturan NIA resmi bersama sekretariat. Simpan cadangan database aplikasi dan storage/app/private. Jaga APP_KEY produksi tetap konsisten.
 - Periksa ketepatan artikel contoh dari template, informasi sekretariat, dan pengaturan keterlihatan sebelum situs dipublikasikan.
+- Pastikan `APP_URL` menunjuk domain utama HTTPS karena tag canonical dan sitemap memakai alamat ini. Jalankan `php artisan migrate --force` untuk memperbarui deskripsi bawaan yang sebelumnya tersimpan di CMS. Judul dan deskripsi bisa diedit di **CMS Situs → Halaman → Info halaman**.
+- Di produksi, `robots.txt` mencantumkan `sitemap.xml`. Sitemap berisi halaman publik dan artikel terbit. Jika deployment hanya menyalin file, hapus `public/robots.txt` lama di hosting agar permintaan diteruskan ke Laravel. Gunakan `AAI_SEO_INDEXABLE=false` di hosting uji untuk menambahkan `noindex` pada halaman publik.
 
 Jalankan php artisan test untuk pengujian. Suite memerlukan PDO SQLite untuk database dalam memori dan data contoh sehingga tidak membaca atau mengubah data anggota lokal.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Membership;
 use App\Services\LegacyAai;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 
 class CardController extends Controller
@@ -37,9 +38,12 @@ class CardController extends Controller
 
     public function token(string $token)
     {
-        $member = Membership::with('user')->where('card_token', $token)->first();
+        $member = Membership::where('card_token', $token)->first();
+        $result = $member?->hasIssuedCard()
+            ? $this->result($member->directory_visible ? $member->user->name : null, $member->expires_on)
+            : null;
 
-        return view('portal.verify', ['searched' => true, 'result' => $member ? $this->published($member) : null]);
+        return response()->view('portal.verify-card', ['result' => $result], $result ? 200 : 404);
     }
 
     public function print(Request $request, Membership $member)
@@ -69,12 +73,15 @@ class CardController extends Controller
             : null;
     }
 
-    private function result(string $name, mixed $expires): array
+    private function result(?string $name, ?CarbonInterface $expires): array
     {
+        $active = $expires !== null && ! $expires->isBefore(today());
+
         return [
             'name' => $name,
+            'active' => $active,
             'status' => $expires === null ? 'Terverifikasi, masa berlaku belum tercatat'
-                : ($expires->isBefore(today()) ? 'Masa berlaku berakhir' : 'Aktif'),
+                : ($active ? 'Aktif' : 'Masa berlaku berakhir'),
         ];
     }
 }

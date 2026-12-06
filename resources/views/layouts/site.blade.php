@@ -4,8 +4,7 @@
     @php($sharedCopy = app(\App\Services\SiteContent::class)->page('tampilan-umum'))
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>@yield('title', config('aai_site.title'))</title>
-    <meta name="description" content="@yield('description', config('aai_site.description'))">
+    @include('partials.seo')
     <meta name="theme-color" content="#102333">
     <link rel="icon" href="{{ app(\App\Services\SiteContent::class)->image($sharedCopy['logo']) }}">
     @if (($activePage ?? '') === 'beranda')

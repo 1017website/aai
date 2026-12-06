@@ -567,7 +567,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Kenali sejarah, visi, dan kepengurusan Asosiasi Advokat Indonesia Officium Nobile serta perannya dalam menjaga kehormatan profesi advokat.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -662,7 +662,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Pelajari syarat pendaftaran anggota AAI, cara aktivasi akun bagi pemilik NIA, dan langkah pengajuan kartu anggota.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -733,7 +733,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Lihat angkatan Pendidikan Profesi Advokat (PPA) AAI, kota penyelenggaraan, dan perguruan tinggi mitra.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -828,7 +828,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Ketahui cara menghubungi Klinik Hukum AAI untuk informasi layanan dan pendampingan hukum melalui sekretariat.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -863,7 +863,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Baca berita AAI, agenda organisasi, dokumentasi kegiatan, serta panduan keanggotaan dan pendidikan profesi advokat.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -964,7 +964,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Temukan alamat kantor, telepon, dan email Sekretariat DPP Asosiasi Advokat Indonesia Officium Nobile di Jakarta.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -1071,7 +1071,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Temukan jawaban tentang pendaftaran anggota AAI, aktivasi akun lama, pembaruan profil, dan verifikasi kartu anggota.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -1100,7 +1100,7 @@
       },
       "isi_halaman_2": {
         "label": "Paragraf · Verifikasi kartu",
-        "default": "Verifikasi lewat NIA lengkap atau QR kartu menampilkan nama dan status bagi anggota yang mengizinkan verifikasi. Anggota terverifikasi dapat mengubah pilihan tersebut di portal.",
+        "default": "Pemegang QR dapat melihat status kartu. Nama tampil jika anggota mengizinkannya di portal. Pencarian dengan NIA lengkap menampilkan nama dan status bagi anggota yang mengizinkan verifikasi.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -1142,7 +1142,7 @@
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Ketahui bagaimana portal AAI menggunakan data keanggotaan dan informasi apa yang ditampilkan saat verifikasi kartu atau pencarian direktori anggota.",
         "type": "textarea",
         "group": "Info halaman"
       }
