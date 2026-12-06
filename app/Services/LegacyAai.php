@@ -68,9 +68,20 @@ class LegacyAai
     {
         $value = trim((string) $record->user_expiry_date);
 
-        return preg_match('/^\d{10}$/D', $value)
+        return preg_match('/^\d{10,12}$/D', $value)
             ? Carbon::createFromTimestamp((int) $value, 'Asia/Jakarta')->startOfDay()
             : null;
+    }
+
+    public function verified(object $record): bool
+    {
+        return $record->account_status === 'approved' && $record->_um_verified === 'verified';
+    }
+
+    public function saveExpiry(int $id, string $expiry): void
+    {
+        $date = Carbon::createFromFormat('!Y-m-d', $expiry, 'Asia/Jakarta');
+        $this->members()->where('ID', $id)->update(['user_expiry_date' => (string) $date->timestamp]);
     }
 
     public function hidden(object $record): bool

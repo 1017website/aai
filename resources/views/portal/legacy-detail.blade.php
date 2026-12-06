@@ -11,6 +11,7 @@
             <a class="btn btn-dark small" href="{{ route('staff.show', ['member' => $account, 'dari' => 'anggota']) }}">Buka akun portal</a>
         @endif
     </div>
+    @include('partials.feedback')
     <div class="legacy-detail-grid">
         <aside class="stack">
             <section class="panel">
@@ -43,6 +44,11 @@
             </section>
         </aside>
         <div class="stack legacy-fields">
+            @if ($canRenew)
+                @include('partials.staff-renewal', [
+                    'renewalUrl' => route('staff.members.legacy.renew', ['legacyId' => $record->ID] + $filters),
+                ])
+            @endif
             @foreach ($sections as $title => $fields)
                 <section class="panel">
                     <h2>{{ $title }}</h2>

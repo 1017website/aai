@@ -86,14 +86,22 @@ class LegacyStaffController extends Controller
         $record = DB::table('aaion_all_fields')->where('ID', $legacyId)->first();
         abort_unless($record, 404);
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $account = Membership::where('legacy_id', $legacyId)->first();
+        $canRenew = $account ? $account->stage === 'verified' : $legacy->verified($record);
+        $sections = $archive->sections($record, $legacy);
+        if ($canRenew) {
+            unset($sections['Keanggotaan']['Masa berlaku']);
+        }
 
         return view('portal.legacy-detail', [
             'record' => $record,
             'name' => $legacy->name($record),
-            'sections' => $archive->sections($record, $legacy),
+            'sections' => $sections,
             'documents' => $archive->documents($record, $legacy),
             'hasPhoto' => $record->profile_photo && $legacy->photo($legacyId, $record->profile_photo),
-            'account' => Membership::where('legacy_id', $legacyId)->first(),
+            'account' => $account,
+            'canRenew' => $canRenew,
+            'currentExpiry' => $account ? $account->expires_on : $legacy->expiry($record),
             'filters' => $filters,
         ]);
     }

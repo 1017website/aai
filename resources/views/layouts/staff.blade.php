@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ asset('aai/style.css') }}">
     <link rel="stylesheet" href="{{ asset('aai/theme.css') }}">
     <link rel="stylesheet" href="{{ asset('aai/laravel.css') }}">
-    <link rel="stylesheet" href="{{ asset('aai/staff.css') }}">
+    <link rel="stylesheet" href="{{ asset('aai/staff.css') }}?v={{ filemtime(public_path('aai/staff.css')) }}">
     @stack('scripts')
 </head>
 <body class="staff-shell{{ request()->routeIs('staff.cms.*') ? ' staff-cms' : '' }}">

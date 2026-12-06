@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Membership;
 use App\Models\Payment;
 use App\Services\LegacyAai;
+use App\Services\MembershipRenewal;
 use App\Services\PrivateDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -151,9 +152,7 @@ class StaffController extends Controller
             $expiry = null;
             if ($data['decision'] === 'paid' && $member->stage === 'verified') {
                 $expiry = $data['expires_on'] ?? null;
-                if (! $expiry || ($member->expires_on && $expiry <= $member->expires_on->toDateString())) {
-                    throw ValidationException::withMessages(['expires_on' => 'Masukkan tanggal berlaku baru setelah masa berlaku yang tercatat.']);
-                }
+                MembershipRenewal::validateDate($expiry, $member->expires_on, 'expires_on');
                 $member->update(['expires_on' => $expiry]);
             }
 

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
@@ -92,6 +93,74 @@ class MembershipWorkflowTest extends TestCase
         $this->get($qrUrl)->assertNotFound()->assertSee('Kartu tidak dapat diverifikasi')
             ->assertDontSee($user->name)->assertDontSee('name="nia"', false);
         $this->get(route('verifikasi.token', (string) Str::uuid()))->assertNotFound()->assertDontSee('name="nia"', false);
+    }
+
+    public function test_staff_can_extend_a_card_without_a_payment_and_keep_its_qr(): void
+    {
+        $account = User::factory()->create();
+        $staff = User::factory()->create(['staff' => true]);
+        $token = (string) Str::uuid();
+        $member = $account->membership()->create([
+            'stage' => 'verified', 'card_token' => $token, 'expires_on' => today()->subDay(),
+        ]);
+        $date = today()->addYear();
+        $data = ['manual_expires_on' => $date->toDateString()];
+        $detail = route('staff.show', ['member' => $member, 'dari' => 'anggota']);
+        $url = route('staff.members.renew', ['member' => $member, 'dari' => 'anggota']);
+
+        $this->get(route('verifikasi.token', $token))->assertSee('Masa berlaku berakhir');
+        $this->actingAs($account)->post($url, $data)->assertForbidden();
+        $this->actingAs($staff)->get($detail)->assertOk()->assertSee('Perpanjang masa berlaku')->assertSee($url);
+        $this->post($url, ['manual_expires_on' => today()->subDay()->toDateString()])->assertSessionHasErrors('manual_expires_on');
+        $this->post($url, $data)->assertSessionHasNoErrors()->assertRedirect($detail)
+            ->assertSessionHas('status', 'Masa berlaku diperpanjang sampai '.$date->format('d/m/Y').'.');
+        $this->assertSame($date->toDateString(), $member->fresh()->expires_on->toDateString());
+        $this->assertSame($token, $member->fresh()->card_token);
+        $this->assertSame(0, $member->payments()->count());
+        $this->get(route('verifikasi.token', $token))->assertSee('Kartu valid');
+
+        $this->post($url, $data)->assertSessionHasErrors('manual_expires_on');
+        $member->update(['stage' => 'review']);
+        $this->get($detail)->assertDontSee('Simpan perpanjangan');
+        $this->post($url, ['manual_expires_on' => today()->addYears(2)->toDateString()])->assertConflict();
+    }
+
+    public function test_staff_can_renew_legacy_members_before_and_after_portal_activation(): void
+    {
+        $staff = User::factory()->create(['staff' => true]);
+        $email = 'perpanjangan@example.test';
+        $record = DB::table('aaion_all_fields')->insertGetId([
+            'user_card_name' => 'Anggota Arsip Perpanjangan', 'user_email' => $email, 'user_member_id' => '9200001',
+            'account_status' => 'approved', '_um_verified' => 'verified', 'user_expiry_date' => today()->subDay()->timestamp,
+        ], 'ID');
+        $unverified = DB::table('aaion_all_fields')->insertGetId(['account_status' => 'awaiting_admin_review'], 'ID');
+        $detail = route('staff.members.legacy.show', ['legacyId' => $record, 'q' => '9200001']);
+        $url = route('staff.members.legacy.renew', ['legacyId' => $record, 'q' => '9200001']);
+        $date = today()->addYear();
+        $data = ['manual_expires_on' => $date->toDateString()];
+
+        $this->get($detail)->assertRedirect(route('login'));
+        $this->actingAs($staff)->get($detail)->assertOk()->assertSee('Perpanjang masa berlaku');
+        $this->post(route('staff.members.legacy.renew', $unverified), $data)->assertConflict();
+        $this->post($url, $data)->assertSessionHasNoErrors()->assertRedirect($detail);
+        $this->assertDatabaseHas('aaion_all_fields', ['ID' => $record, 'user_expiry_date' => (string) $date->timestamp]);
+        $this->post(route('verifikasi.search'), ['nia' => '9200001'])->assertSee('Aktif');
+        $this->post(route('logout'));
+
+        $activation = URL::temporarySignedRoute('activation.edit', now()->addMinutes(15), [
+            'legacyId' => $record, 'emailHash' => hash_hmac('sha256', $email, config('app.key')),
+        ]);
+        $this->post($activation, ['password' => 'kata-sandi-arsip-2026', 'password_confirmation' => 'kata-sandi-arsip-2026'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('portal'));
+        $member = User::where('email', $email)->firstOrFail()->membership;
+        $this->assertSame($date->toDateString(), $member->expires_on->toDateString());
+
+        $next = $date->copy()->addYear();
+        $this->actingAs($staff)->post($url, ['manual_expires_on' => $next->toDateString()])
+            ->assertSessionHasNoErrors()->assertRedirect($detail);
+        $this->assertSame($next->toDateString(), $member->fresh()->expires_on->toDateString());
+        $this->assertSame(0, $member->payments()->count());
+        $this->get($detail)->assertOk()->assertSee($next->format('d/m/Y'));
     }
 
     public function test_member_report_and_excel_are_private_and_combine_portal_and_archive(): void

@@ -16,6 +16,12 @@
     @include('partials.feedback')
     <div class="portalcols">
         <div class="stack">
+            @if ($member->stage === 'verified')
+                @include('partials.staff-renewal', [
+                    'currentExpiry' => $member->expires_on,
+                    'renewalUrl' => route('staff.members.renew', ['member' => $member, 'dari' => request()->query('dari')]),
+                ])
+            @endif
             <section class="panel">
                 <h2>Data anggota</h2>
                 @foreach (['Email' => $member->user->email, 'Tahap' => config('aai.stages.'.$member->stage), 'Asal' => $member->legacy_id ? 'Data lama' : 'Pendaftaran baru',
@@ -75,7 +81,7 @@
                         @csrf
                         @if ($member->stage === 'verified')
                             <x-portal-date :id="'renewal-expiry-'.$payment->id" name="expires_on" label="Tanggal berlaku baru jika disetujui"
-                                :min="max(today()->toDateString(), $member->expires_on?->copy()->addDay()->toDateString() ?? '')"
+                                :min="\App\Services\MembershipRenewal::earliestDate($member->expires_on)->toDateString()"
                                 :value="old('expires_on')" />
                         @endif
                         <label class="field">Catatan jika bukti dikembalikan<textarea name="note" maxlength="1000" rows="2"></textarea></label>

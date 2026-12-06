@@ -7,6 +7,7 @@ use App\Http\Controllers\LegacyStaffController;
 use App\Http\Controllers\MasterUserController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberReportController;
+use App\Http\Controllers\MembershipRenewalController;
 use App\Http\Controllers\PublicationCmsController;
 use App\Http\Controllers\SiteCmsController;
 use App\Http\Controllers\SiteController;
@@ -91,6 +92,8 @@ Route::middleware(PrivatePage::class)->group(function () {
                 Route::get('/anggota/sebaran', [MemberReportController::class, 'index'])->name('staff.members.report');
                 Route::get('/anggota/ekspor', [MemberReportController::class, 'export'])->name('staff.members.export');
                 Route::get('/anggota/lama/{legacyId}', [LegacyStaffController::class, 'show'])->whereNumber('legacyId')->name('staff.members.legacy.show');
+                Route::post('/anggota/lama/{legacyId}/perpanjang', [MembershipRenewalController::class, 'archive'])->whereNumber('legacyId')->name('staff.members.legacy.renew');
+                Route::post('/anggota/{member}/perpanjang', [MembershipRenewalController::class, 'portal'])->whereNumber('member')->name('staff.members.renew');
                 Route::get('/anggota/lama/{legacyId}/berkas/{kind}', [LegacyStaffController::class, 'document'])->whereNumber('legacyId')->name('staff.members.legacy.document');
                 Route::get('/anggota/lama/{legacyId}/foto', [LegacyStaffController::class, 'photo'])->whereNumber('legacyId')->name('staff.members.legacy.photo');
                 Route::get('/arsip', fn (Request $request) => to_route('staff.members', $request->only('q', 'page')));

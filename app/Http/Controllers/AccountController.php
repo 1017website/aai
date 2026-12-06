@@ -130,19 +130,20 @@ class AccountController extends Controller
     public function activate(Request $request, LegacyAai $legacy, int $legacyId, string $emailHash)
     {
         $data = $request->validate(['password' => ['required', 'confirmed', PasswordRule::min(10)]]);
-        $record = $legacy->activatable()->where('ID', $legacyId)->first();
-        abort_unless($record, 404);
-        $email = mb_strtolower(trim($record->user_email));
-        abort_unless(hash_equals(hash_hmac('sha256', $email, config('app.key')), $emailHash), 403);
-        $number = $legacy->number($record);
-        $issued = $number && $record->account_status === 'approved' && $record->_um_verified === 'verified';
-        $stage = $issued ? 'verified' : ($record->account_status === 'approved' ? 'profile' : 'screen');
 
-        DB::transaction(function () use ($record, $email, $data, $legacy, $issued, $number, $stage) {
+        DB::transaction(function () use ($legacy, $legacyId, $emailHash, $data) {
+            $record = $legacy->activatable()->where('ID', $legacyId)->lockForUpdate()->first();
+            abort_unless($record, 404);
+            $email = mb_strtolower(trim($record->user_email));
+            abort_unless(hash_equals(hash_hmac('sha256', $email, config('app.key')), $emailHash), 403);
+
             if (User::where('email', $email)->exists()) {
                 throw ValidationException::withMessages(['password' => 'Email sudah memiliki akun. Masuk atau gunakan pemulihan kata sandi. Jika akun belum terhubung ke NIA, hubungi sekretariat.']);
             }
 
+            $number = $legacy->number($record);
+            $issued = $number && $legacy->verified($record);
+            $stage = $issued ? 'verified' : ($record->account_status === 'approved' ? 'profile' : 'screen');
             $user = User::create(['name' => Str::limit($legacy->name($record), 200, ''), 'email' => $email, 'password' => $data['password']]);
             $user->markEmailAsVerified();
             $user->membership()->create([

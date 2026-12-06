@@ -26,7 +26,7 @@ class CardController extends Controller
 
             if ($member) {
                 $result = $this->published($member);
-            } elseif ($record->account_status === 'approved' && $record->_um_verified === 'verified' && ! $legacy->hidden($record)) {
+            } elseif ($legacy->verified($record) && ! $legacy->hidden($record)) {
                 $result = $this->result($legacy->name($record), $legacy->expiry($record));
             }
         } elseif ($matches->isEmpty() && $member) {
