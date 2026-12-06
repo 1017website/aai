@@ -6,7 +6,10 @@ use App\Models\Publication;
 use App\Models\User;
 use App\Services\SiteContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SiteCmsTest extends TestCase
@@ -75,6 +78,48 @@ class SiteCmsTest extends TestCase
         $this->delete(route('staff.cms.articles.destroy', $article))->assertRedirect(route('staff.cms.articles'));
         $this->get(route('baca', $article->slug))->assertNotFound();
         $this->assertSoftDeleted($article);
+    }
+
+    public function test_uploaded_article_cover_follows_publication_status_and_can_be_changed(): void
+    {
+        Storage::fake('local');
+        $staff = User::factory()->create(['staff' => true]);
+        $data = [
+            'title' => 'Artikel dengan sampul', 'category' => 'Berita', 'summary' => 'Ringkasan artikel.',
+            'body' => 'Isi artikel.', 'alt' => 'Foto gedung', 'is_published' => false,
+        ];
+
+        $this->actingAs($staff)->post(route('staff.cms.articles.store'), $data + [
+            'image_upload' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasErrors('image_upload');
+        $this->post(route('staff.cms.articles.store'), $data + [
+            'image_upload' => UploadedFile::fake()->image('sampul.png')->size(5121),
+        ])->assertSessionHasErrors('image_upload');
+        $this->post(route('staff.cms.articles.store'), $data + [
+            'image_upload' => UploadedFile::fake()->image('sampul.png'),
+        ])->assertSessionHasNoErrors();
+
+        $article = Publication::where('title', $data['title'])->sole();
+        $cover = $article->imageUrl();
+        Storage::disk('local')->assertExists(Publication::IMAGE_DIRECTORY.'/'.$article->image);
+        $this->get(route('staff.cms.articles.edit', $article))->assertOk()->assertSee($cover);
+        $this->get($cover)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->post(route('logout'));
+        $this->get($cover)->assertNotFound();
+
+        $data['is_published'] = true;
+        $this->actingAs($staff)->put(route('staff.cms.articles.update', $article), $data + ['image' => 'keep'])
+            ->assertSessionHasNoErrors();
+        $this->post(route('logout'));
+        $this->get($cover)->assertOk();
+        $this->get(route('beranda'))->assertSee($cover);
+        $this->get(route('publikasi'))->assertSee($cover);
+        $this->get(route('baca', $article->slug))->assertSee($cover)->assertSee('alt="Foto gedung"', false);
+
+        $this->actingAs($staff)->put(route('staff.cms.articles.update', $article), $data + ['image' => 'library'])
+            ->assertSessionHasNoErrors();
+        $this->get($cover)->assertNotFound();
+        $this->get(route('baca', $article->slug))->assertSee('library.webp');
     }
 
     public function test_site_popup_is_staff_managed_and_shows_only_public_content(): void
@@ -203,16 +248,56 @@ class SiteCmsTest extends TestCase
         $this->get(route('beranda'))->assertSee('Nama Bersama AAI')->assertSee('https://www.youtube.com/@aai-id-uji');
     }
 
-    public function test_cms_maintenance_uses_a_staff_only_allowlist_and_deployment_switch(): void
+    public function test_only_the_developer_manages_admins_and_is_hidden_from_the_list(): void
+    {
+        $owner = User::factory()->create(['name' => 'Pemilik Portal', 'email' => User::DEVELOPER_EMAIL, 'staff' => true]);
+        $staff = User::factory()->create(['staff' => true]);
+        $member = User::factory()->create();
+        $data = [
+            'name' => 'Admin Baru', 'email' => '  Admin.Baru@example.test  ',
+            'password' => 'uji-sandi-admin-123', 'password_confirmation' => 'uji-sandi-admin-123',
+            'staff' => false,
+        ];
+
+        $this->actingAs($member)->get(route('staff.users'))->assertForbidden();
+        $this->post(route('staff.users.store'), $data)->assertForbidden();
+        $this->actingAs($staff)->get(route('staff.cms.index'))->assertOk()->assertDontSee('Master User');
+        $this->get(route('staff.users'))->assertForbidden();
+        $this->post(route('staff.users.store'), $data)->assertForbidden();
+
+        $this->actingAs($owner)->get(route('staff.users'))->assertOk()->assertSee($staff->email)
+            ->assertDontSee($member->email)->assertDontSee($owner->email)->assertDontSee($owner->name);
+        $this->post(route('staff.users.store'), array_replace($data, ['email' => strtoupper($owner->email)]))
+            ->assertSessionHasErrors('email');
+        $this->post(route('staff.users.store'), $data)->assertSessionHasNoErrors()->assertRedirect(route('staff.users'));
+
+        $admin = User::where('email', 'admin.baru@example.test')->sole();
+        $this->assertTrue($admin->staff);
+        $this->assertTrue($admin->hasVerifiedEmail());
+        $this->assertTrue(Hash::check($data['password'], $admin->password));
+        $this->get(route('staff.users'))->assertSee($admin->email);
+        $this->post(route('staff.users.store'), $data)->assertSessionHasErrors('email');
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), ['email' => $admin->email, 'password' => $data['password']])->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))->assertRedirect(route('sekretariat'));
+        $this->get(route('staff.cms.index'))->assertOk()->assertDontSee('Master User')->assertDontSee('Pemeliharaan');
+    }
+
+    public function test_cms_maintenance_uses_a_developer_only_allowlist_and_deployment_switch(): void
     {
         config(['aai.cms_maintenance_enabled' => false]);
         $member = User::factory()->create();
         $staff = User::factory()->create(['staff' => true]);
+        $developer = User::factory()->create(['email' => User::DEVELOPER_EMAIL, 'staff' => true]);
 
         $url = route('staff.cms.maintenance.run');
         $this->actingAs($member)->get(route('staff.cms.maintenance'))->assertForbidden();
         $this->post($url, ['command' => 'migrate'])->assertForbidden();
-        $this->actingAs($staff)->get(route('staff.cms.maintenance'))->assertOk()->assertSee('dinonaktifkan');
+        $this->actingAs($staff)->get(route('staff.cms.index'))->assertOk()->assertDontSee('Pemeliharaan');
+        $this->get(route('staff.cms.maintenance'))->assertForbidden();
+        $this->post($url, ['command' => 'migrate'])->assertForbidden();
+        $this->actingAs($developer)->get(route('staff.cms.maintenance'))->assertOk()->assertSee('dinonaktifkan');
         $this->post($url, ['command' => 'migrate'])->assertForbidden();
 
         config(['aai.cms_maintenance_enabled' => true]);

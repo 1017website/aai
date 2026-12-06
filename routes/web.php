@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\CmsMaintenanceController;
 use App\Http\Controllers\LegacyStaffController;
+use App\Http\Controllers\MasterUserController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberReportController;
 use App\Http\Controllers\PublicationCmsController;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [SiteController::class, 'home'])->name('beranda');
 Route::get('/media/situs/{filename}', [SiteController::class, 'image'])
     ->where('filename', '[A-Za-z0-9]{40}\.(?:jpe?g|png|webp)')->name('site.image');
+Route::get('/media/artikel/{article}/{filename}', [SiteController::class, 'publicationImage'])
+    ->whereNumber('article')->where('filename', '[A-Za-z0-9]{40}\.(?:jpe?g|png|webp)')->name('publication.image');
 foreach (['organisasi', 'keanggotaan', 'klinik', 'kontak', 'bantuan', 'privasi'] as $page) {
     Route::view('/'.$page, 'pages.'.$page, ['activePage' => $page])->name($page);
 }
@@ -76,6 +79,10 @@ Route::middleware(PrivatePage::class)->group(function () {
 
             Route::prefix('sekretariat')->middleware(Secretariat::class)->group(function () {
                 Route::get('/', [StaffController::class, 'index'])->name('sekretariat');
+                Route::middleware('can:developer')->group(function () {
+                    Route::get('/master-user', [MasterUserController::class, 'index'])->name('staff.users');
+                    Route::post('/master-user', [MasterUserController::class, 'store'])->name('staff.users.store');
+                });
                 Route::get('/pengajuan', [StaffController::class, 'applications'])->name('staff.applications');
                 Route::get('/iuran', [StaffController::class, 'dues'])->name('staff.dues');
                 Route::get('/anggota', [LegacyStaffController::class, 'index'])->name('staff.members');
@@ -100,8 +107,10 @@ Route::middleware(PrivatePage::class)->group(function () {
                     Route::put('/pembayaran', [SiteCmsController::class, 'savePaymentSettings'])->name('payments.update');
                     Route::get('/pendidikan/{id}', [SiteCmsController::class, 'program'])->whereNumber('id')->name('programs.edit');
                     Route::put('/pendidikan/{id}', [SiteCmsController::class, 'updateProgram'])->whereNumber('id')->name('programs.update');
-                    Route::get('/pemeliharaan', [CmsMaintenanceController::class, 'index'])->name('maintenance');
-                    Route::post('/pemeliharaan', [CmsMaintenanceController::class, 'run'])->name('maintenance.run');
+                    Route::middleware('can:developer')->group(function () {
+                        Route::get('/pemeliharaan', [CmsMaintenanceController::class, 'index'])->name('maintenance');
+                        Route::post('/pemeliharaan', [CmsMaintenanceController::class, 'run'])->name('maintenance.run');
+                    });
                     Route::get('/popup', [SitePopupController::class, 'edit'])->name('popup');
                     Route::put('/popup', [SitePopupController::class, 'update'])->name('popup.update');
                     Route::get('/popup/pratinjau', [SitePopupController::class, 'preview'])->name('popup.preview');

@@ -43,12 +43,25 @@ class SiteController extends Controller
 
     public function image(string $filename)
     {
-        $path = Storage::disk('local')->path('cms-images/'.$filename);
+        return $this->imageResponse('cms-images/'.$filename, 'public, max-age=86400');
+    }
+
+    public function publicationImage(Request $request, Publication $article, string $filename)
+    {
+        $user = $request->user();
+        abort_unless($article->image === $filename && ($article->is_published || ($user?->staff && $user->hasVerifiedEmail())), 404);
+
+        return $this->imageResponse(Publication::IMAGE_DIRECTORY.'/'.$filename, 'private, no-store');
+    }
+
+    private function imageResponse(string $file, string $cacheControl)
+    {
+        $path = Storage::disk('local')->path($file);
         abort_unless(is_file($path), 404);
         $mime = mime_content_type($path);
         abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
 
-        return response()->file($path, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'public, max-age=86400']);
+        return response()->file($path, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => $cacheControl]);
     }
 
     private function articles(): Collection

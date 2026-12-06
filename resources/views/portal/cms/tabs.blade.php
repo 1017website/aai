@@ -5,5 +5,7 @@
     <a href="{{ route('staff.cms.pages.edit', 'tampilan-umum') }}" @if (request()->route('page') === 'tampilan-umum') aria-current="page" @endif>Tampilan umum</a>
     <a href="{{ route('staff.cms.popup') }}" @if (request()->routeIs('staff.cms.popup*')) aria-current="page" @endif>Popup</a>
     <a href="{{ route('staff.cms.payments') }}" @if (request()->routeIs('staff.cms.payments*')) aria-current="page" @endif>Pembayaran</a>
-    <a href="{{ route('staff.cms.maintenance') }}" @if (request()->routeIs('staff.cms.maintenance*')) aria-current="page" @endif>Pemeliharaan</a>
+    @can('developer')
+        <a href="{{ route('staff.cms.maintenance') }}" @if (request()->routeIs('staff.cms.maintenance*')) aria-current="page" @endif>Pemeliharaan</a>
+    @endcan
 </nav>

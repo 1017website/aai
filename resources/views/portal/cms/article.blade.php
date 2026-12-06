@@ -10,7 +10,7 @@
         ->map(fn ($part) => ['heading' => $part[0], 'body' => $part[1]])->all());
     $sections = is_array($sections) && $sections ? array_values($sections) : [['heading' => '', 'body' => '']];
 @endphp
-<form method="post" action="{{ $article ? route('staff.cms.articles.update', $article) : route('staff.cms.articles.store') }}" class="panel stack">
+<form method="post" action="{{ $article ? route('staff.cms.articles.update', $article) : route('staff.cms.articles.store') }}" enctype="multipart/form-data" class="panel stack">
     @csrf
     @if ($article) @method('PUT') @endif
     <div class="form-grid">
@@ -18,9 +18,22 @@
         <x-searchable-select id="article-category" name="category" label="Kategori">
             @foreach (\App\Models\Publication::CATEGORIES as $category)<option @selected($category === old('category', $article?->category))>{{ $category }}</option>@endforeach
         </x-searchable-select>
-        <x-searchable-select id="article-image" name="image" label="Ilustrasi">
-            @foreach (\App\Models\Publication::IMAGES as $image => $label)<option value="{{ $image }}" @selected($image === old('image', $article?->image))>{{ $label }}</option>@endforeach
+        <x-searchable-select id="article-image" name="image" label="Pilihan gambar sampul">
+            @if ($article)<option value="keep" @selected(old('image', 'keep') === 'keep')>Pertahankan gambar saat ini</option>@endif
+            @foreach (\App\Models\Publication::IMAGES as $image => $label)
+                <option value="{{ $image }}" @selected($image === old('image', $article ? 'keep' : \App\Models\Publication::DEFAULT_IMAGE))>{{ $label }}</option>
+            @endforeach
         </x-searchable-select>
+        <label class="field span2">Unggah gambar sampul
+            <input type="file" name="image_upload" accept="image/jpeg,image/png,image/webp" aria-describedby="article-image-help">
+            <small id="article-image-help">JPG, PNG, atau WebP hingga 5 MB. Unggahan akan menjadi gambar sampul.</small>
+        </label>
+        @if ($article)
+            <figure class="cms-article-cover span2">
+                <img src="{{ $article->imageUrl() }}" alt="{{ $article->alt ?? '' }}" width="280" height="175">
+                <figcaption>Gambar sampul saat ini</figcaption>
+            </figure>
+        @endif
         <label class="field span2">Deskripsi gambar (opsional)<input name="alt" maxlength="200" value="{{ old('alt', $article?->alt) }}"></label>
         <label class="field span2">Ringkasan<input name="summary" maxlength="240" value="{{ old('summary', $article?->summary) }}" required></label>
     </div>

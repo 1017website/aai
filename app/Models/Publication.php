@@ -15,6 +15,10 @@ class Publication extends Model
 
     public const CATEGORIES = ['Berita', 'Agenda', 'Panduan', 'Pendidikan', 'Organisasi'];
 
+    public const IMAGE_DIRECTORY = 'publication-images';
+
+    public const DEFAULT_IMAGE = 'desk';
+
     public const IMAGES = [
         'desk' => 'Dokumen',
         'library' => 'Perpustakaan',
@@ -25,11 +29,19 @@ class Publication extends Model
         'aai-fakultas-hukum-ubaya' => 'Foto bersama di Fakultas Hukum Ubaya',
     ];
 
+    public function imageUrl(): string
+    {
+        return isset(self::IMAGES[$this->image])
+            ? asset('aai/assets/'.$this->image.'.webp')
+            : route('publication.image', ['article' => $this, 'filename' => $this->image]);
+    }
+
     public function story(): array
     {
         return [
             ...$this->only('slug', 'title', 'category', 'image', 'summary'),
-            'alt' => $this->alt ?? 'Ilustrasi publikasi',
+            'image_url' => $this->imageUrl(),
+            'alt' => $this->alt ?? (isset(self::IMAGES[$this->image]) ? 'Ilustrasi publikasi' : ''),
             'sections' => $this->sections ?? [['', $this->body]],
             'gallery' => $this->gallery ?? [],
         ];

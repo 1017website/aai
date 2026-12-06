@@ -22,6 +22,7 @@
             $detail = request()->routeIs('staff.show', 'member.card');
             $tab = $detail ? request()->query('dari') : null;
             $tab = $tab === 'arsip' ? 'anggota' : $tab;
+            $developer = auth()->user()->can('developer');
             $menu = [
                 ['sekretariat', 'Ringkasan', request()->routeIs('sekretariat')],
                 ['staff.applications', 'Pengajuan', request()->routeIs('staff.applications') || ($detail && !in_array($tab, ['iuran', 'anggota'], true))],
@@ -29,8 +30,11 @@
                 ['staff.dues', 'Iuran', request()->routeIs('staff.dues') || $tab === 'iuran'],
                 ['staff.cms.index', 'CMS Situs', request()->routeIs('staff.cms.*')],
             ];
+            if ($developer) {
+                $menu[] = ['staff.users', 'Master User', request()->routeIs('staff.users*')];
+            }
         @endphp
-        <nav class="staff-nav" aria-label="Menu sekretariat">
+        <nav @class(['staff-nav', 'staff-nav-developer' => $developer]) aria-label="Menu sekretariat">
             @foreach ($menu as [$route, $label, $active])
                 <a href="{{ route($route) }}" @if ($active) aria-current="page" @endif>{{ $label }}</a>
             @endforeach

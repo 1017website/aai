@@ -6,7 +6,7 @@
     <div id="announcement-slides" @if (count($announcement['news']) > 1) class="announcement-slides" @endif>
         @foreach ($announcement['news'] as $article)
             <section class="announcement-content" data-announcement-slide @unless ($loop->first) hidden @endunless>
-                <img class="announcement-image" loading="lazy" src="{{ asset('aai/assets/'.$article['image'].'.webp') }}" alt="{{ $article['alt'] }}" width="600" height="316">
+                <img class="announcement-image" loading="lazy" src="{{ $article['image_url'] }}" alt="{{ $article['alt'] }}" width="600" height="316">
                 @if ($article['featured'])<span class="announcement-featured">Berita utama</span>@endif
                 <h3 tabindex="-1">{{ $article['title'] }}</h3>
                 <p>{{ $article['summary'] }}</p>

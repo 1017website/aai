@@ -76,6 +76,8 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
 .staff-empty { display: grid; gap: 4px; border: 1px solid #e3eaf0; border-radius: 8px; padding: 22px; color: var(--staff-muted); background: #f6f8fa; }
 .staff-empty strong { color: #24384a; }
 .staff-filters { margin-top: 0; }
+.staff-admin-list { margin-top: 16px; }
+.staff-admin-list td { overflow-wrap: anywhere; }
 .staff-row-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .staff-shell .legacy-detail { padding: 0; }
 .staff-shell .legacy-documents a { display: inline-block; padding-block: 5px; }
@@ -90,6 +92,8 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
     .staff-sidebar { position: static; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px 8px; gap: 8px 10px; }
     .staff-brand { padding: 0; }
     .staff-nav { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+    .staff-nav-developer { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .staff-nav-developer a { text-align: center; }
     .staff-public { font-size: .82rem; padding-inline: 8px; }
     .staff-nav a { justify-content: center; font-size: clamp(.68rem, 3.1vw, .82rem); padding-inline: 2px; }
     .staff-nav a[aria-current="page"] { box-shadow: inset 0 -2px #e1b478; }
@@ -97,6 +101,9 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
     .staff-public span { display: none; }
     .staff-main { padding: 22px 16px 36px; }
     .staff-heading { margin-bottom: 16px; }
+}
+@media (max-width: 480px) {
+    .staff-nav-developer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 430px) {
     .staff-sidebar-footer { display: grid; grid-template-columns: auto auto; gap: 2px; }
@@ -153,6 +160,8 @@ button.staff-public { width: 100%; border: 0; background: transparent; cursor: p
 .staff-cms .field select { padding-right: 28px; }
 .staff-cms .field textarea { min-height: 64px; }
 .staff-cms .field input[type="file"] { padding: 4px 7px; }
+.cms-article-cover { margin: 0; font-size: .81rem; color: var(--staff-muted); }
+.cms-article-cover img { display: block; max-width: 100%; object-fit: contain; background: #eff3f6; border-radius: 6px; margin-bottom: 5px; }
 .staff-cms .btn, .staff-cms .btn.small { min-height: 34px; padding: 5px 11px; font-size: .82rem; }
 .staff-cms .panel .actions { margin-block-start: 2px; }
 .staff-cms .cms-tabs { gap: 2px 14px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }

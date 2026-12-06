@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Publication;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class PublicationCmsController extends Controller
 {
@@ -29,8 +31,8 @@ class PublicationCmsController extends Controller
 
     public function store(Request $request)
     {
-        $data = $this->articleData($request);
-        $article = Publication::create($data + ['slug' => (Str::slug(Str::limit($data['title'], 105, '')) ?: 'publikasi').'-'.Str::lower(Str::random(10))]);
+        $article = new Publication;
+        $this->saveArticle($request, $article);
 
         return to_route('staff.cms.articles.edit', $article)->with('status', 'Artikel disimpan.');
     }
@@ -42,7 +44,7 @@ class PublicationCmsController extends Controller
 
     public function update(Request $request, Publication $article)
     {
-        $article->update($this->articleData($request));
+        $this->saveArticle($request, $article);
 
         return to_route('staff.cms.articles.edit', $article)->with('status', 'Artikel diperbarui.');
     }
@@ -59,12 +61,38 @@ class PublicationCmsController extends Controller
         return to_route('staff.cms.articles')->with('status', 'Artikel dihapus dari situs.');
     }
 
+    private function saveArticle(Request $request, Publication $article): void
+    {
+        $data = $this->articleData($request);
+        $image = $data['image'] ?? 'keep';
+        $data['image'] = $image === 'keep' ? ($article->image ?? Publication::DEFAULT_IMAGE) : $image;
+        $article->slug ??= (Str::slug(Str::limit($data['title'], 105, '')) ?: 'publikasi').'-'.Str::lower(Str::random(10));
+
+        $uploadedPath = null;
+        if ($request->hasFile('image_upload')) {
+            $uploadedPath = $request->file('image_upload')->store(Publication::IMAGE_DIRECTORY, 'local');
+            abort_unless($uploadedPath, 503, 'Gambar sampul tidak dapat disimpan.');
+            $data['image'] = basename($uploadedPath);
+        }
+
+        try {
+            $article->fill($data)->save();
+        } catch (Throwable $error) {
+            if ($uploadedPath) {
+                Storage::disk('local')->delete($uploadedPath);
+            }
+
+            throw $error;
+        }
+    }
+
     private function articleData(Request $request): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'min:4', 'max:120'],
             'category' => ['required', Rule::in(Publication::CATEGORIES)],
-            'image' => ['required', Rule::in(array_keys(Publication::IMAGES))],
+            'image' => ['nullable', Rule::in(['keep', ...array_keys(Publication::IMAGES)])],
+            'image_upload' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'alt' => ['nullable', 'string', 'max:200'],
             'summary' => ['required', 'string', 'max:240'],
             'is_published' => ['sometimes', 'boolean'],
@@ -73,7 +101,7 @@ class PublicationCmsController extends Controller
             'sections.*' => ['array:heading,body'],
             'sections.*.heading' => ['nullable', 'string', 'max:160'],
             'sections.*.body' => ['nullable', 'string', 'max:12000'],
-        ]);
+        ], [], ['image_upload' => 'gambar sampul']);
 
         if (! empty($data['sections'])) {
             $sections = [];
@@ -98,6 +126,7 @@ class PublicationCmsController extends Controller
             $data['sections'] = null;
         }
         $data['is_published'] ??= true;
+        unset($data['image_upload']);
 
         return $data;
     }

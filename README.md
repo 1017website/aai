@@ -25,11 +25,15 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 
 Masuk sebagai sekretariat lalu pilih CMS Situs. Tab Halaman mengatur isi sembilan halaman publik, termasuk kontak bersama dan informasi angkatan PPA. Tab Menu navigasi mengatur nama, urutan, dan keterlihatan menu utama. Tab Artikel menampilkan artikel bawaan, draf, dan artikel terbit. Perubahan angkatan PPA disimpan sebagai penyesuaian CMS. Tabel sumber PPA tetap tersedia di database aplikasi.
 
+Di editor artikel, pilih gambar bawaan atau unggah sampul JPG, PNG, atau WebP berukuran hingga 5 MB. Sampul artikel terbit tampil di beranda jika artikel dimuat di sana, daftar publikasi, halaman artikel, dan popup berita jika artikel dipilih. Sertakan folder `storage/app/private/publication-images` dalam cadangan unggahan.
+
 Tab Tampilan umum mengatur logo, header, footer, dan tautan sosial. Tab Popup mengatur artikel terbit, video atau siaran YouTube, serta video dari tautan langsung MP4 atau WebM, dan halaman penayangan. Berita dan video dapat diaktifkan terpisah. Popup berita dapat memuat beberapa artikel yang bisa digeser. Popup tampil sekali per sesi tab dan bisa dibuka kembali dari bagian atas situs. Video tersedia di panel kanan bawah yang dapat diciutkan. Autoplay tanpa suara aktif secara bawaan dan bisa diubah dari tab Popup. Pada ponsel, autoplay dimulai setelah panel dibuka.
 
-## Pemeliharaan dari CMS
+## Master User dan pemeliharaan
 
-Di CMS Situs → Pemeliharaan, petugas dapat menjalankan php artisan migrate, php artisan optimize:clear, dan php artisan storage:link. Atur AAI_CMS_MAINTENANCE_ENABLED=true di .env hosting jika ingin menjalankan ketiganya dari panel. Jika konfigurasi masih dicache, bersihkan cache konfigurasi dari terminal panel hosting agar perubahan .env terbaca. Tautan penyimpanan hanya menghubungkan public/storage dengan storage/app/public. Arsip di storage/app/private tetap diakses melalui portal.
+Akun sekretariat terverifikasi `1017website@gmail.com` mendapat akses Developer. Untuk pemasangan baru, buat akun tersebut dengan `php artisan aai:staff`. Di Sekretariat → Master User, Developer dapat membuat akun admin dan melihat daftar admin. Developer disembunyikan dari daftar tersebut.
+
+Di CMS Situs → Pemeliharaan, Developer dapat menjalankan `php artisan migrate`, `php artisan optimize:clear`, dan `php artisan storage:link`. Atur `AAI_CMS_MAINTENANCE_ENABLED=true` di `.env` hosting untuk mengaktifkan tombol. Jika konfigurasi masih dicache, jalankan `php artisan config:clear` dari terminal hosting agar perubahan `.env` terbaca. Jika Laravel masih dalam mode pemeliharaan, jalankan `php artisan up` dari terminal. Tautan publik menghubungkan `public/storage` dengan `storage/app/public`. Arsip anggota di `storage/app/private` diakses melalui portal.
 
 ## Sebelum online
 

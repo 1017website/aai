@@ -217,6 +217,10 @@ button:focus-visible, summary:focus-visible { outline: 2px solid #a76520; outlin
 .publication-gallery img { display: block; width: 100%; height: auto; border-radius: 8px; }
 .publication-gallery figcaption { margin-top: 8px; font-size: .875rem; line-height: 1.5; color: var(--muted); }
 
+.footbottom-links { align-items: center; }
+.footbottom-links .footer-social { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.footer-social svg { flex: none; }
+
 .live-dock {
     position: fixed; z-index: 40;
     right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
