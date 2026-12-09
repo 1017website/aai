@@ -8,6 +8,10 @@
         body { margin: 0; color: #172534; font: 10pt/1.4 "DejaVu Sans", sans-serif; }
         .masthead { padding: 0 0 9pt; border-bottom: 2pt solid #8b6638; color: #425468; font-size: 10pt; }
         .profile { padding: 11pt 0 10pt; }
+        .profile table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+        .profile td { padding: 0; vertical-align: top; }
+        .profile .portrait { width: 100pt; padding-left: 18pt; text-align: center; }
+        .portrait img { max-width: 100pt; max-height: 118pt; }
         .title { margin: 0 0 2pt; color: #425468; font-size: 10pt; }
         h1 { margin: 0 0 9pt; font-size: 21pt; line-height: 1.14; overflow-wrap: break-word; }
         h2 { margin: 11pt 0 3pt; padding: 5pt 7pt; background: #edf1f5; font-size: 10pt; }
@@ -21,11 +25,20 @@
 <body>
     <div class="masthead">AAI Officium Nobile</div>
     <div class="profile">
-        <p class="title">Profil anggota</p>
-        <h1>{{ $name }}</h1>
-        <p class="field"><strong>NIA</strong> &nbsp; {{ $nia ?: 'Belum tercatat' }}</p>
-        <p class="field"><strong>Status keanggotaan</strong> &nbsp; {{ $status }}</p>
-        <p class="field"><strong>Berlaku sampai</strong> &nbsp; {{ $expiry?->format('d/m/Y') ?? 'Belum tercatat' }}</p>
+        <table role="presentation">
+            <tr>
+                <td>
+                    <p class="title">Profil anggota</p>
+                    <h1>{{ $name }}</h1>
+                    <p class="field"><strong>NIA</strong> &nbsp; {{ $nia ?: 'Belum tercatat' }}</p>
+                    <p class="field"><strong>Status keanggotaan</strong> &nbsp; {{ $status }}</p>
+                    <p class="field"><strong>Berlaku sampai</strong> &nbsp; {{ $expiry?->format('d/m/Y') ?? 'Belum tercatat' }}</p>
+                </td>
+                @if ($photo)
+                    <td class="portrait"><img src="{{ $photo }}" alt="Foto profil {{ $name }}"></td>
+                @endif
+            </tr>
+        </table>
     </div>
     @foreach ($sections as $title => $fields)
         <h2>{{ $title }}</h2>

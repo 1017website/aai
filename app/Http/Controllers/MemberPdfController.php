@@ -8,6 +8,7 @@ use App\Services\LegacyMemberArchive;
 use App\Services\MemberProfile;
 use Dompdf\Dompdf;
 use Dompdf\Options;
+use Illuminate\Support\Facades\Storage;
 
 class MemberPdfController extends Controller
 {
@@ -56,6 +57,7 @@ class MemberPdfController extends Controller
         $pdf->setPaper('A4');
         $pdf->loadHtml(view('portal.member-pdf', [
             'name' => $name, 'nia' => $nia, 'status' => $status, 'expiry' => $expiry,
+            'photo' => $this->profilePhoto($record, $member),
             'sections' => array_filter($sections), 'payments' => $member?->payments ?? collect(),
         ])->render(), 'UTF-8');
         $pdf->render();
@@ -69,5 +71,32 @@ class MemberPdfController extends Controller
             'Content-Disposition' => 'attachment; filename="profil-anggota-'.$reference.'.pdf"',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    private function profilePhoto(?object $record, ?Membership $member): ?string
+    {
+        if ($member?->photo) {
+            $portalPhoto = $this->embeddedPhoto(Storage::disk('local')->path($member->photo));
+            if ($portalPhoto !== null) {
+                return $portalPhoto;
+            }
+        }
+
+        return $record ? $this->embeddedPhoto($this->legacy->photo($record->ID, $record->profile_photo)) : null;
+    }
+
+    private function embeddedPhoto(?string $path): ?string
+    {
+        if (! $path || ! is_file($path) || ! is_readable($path)) {
+            return null;
+        }
+
+        $contents = @file_get_contents($path);
+        $image = $contents !== false ? @getimagesizefromstring($contents) : false;
+        if (! $image || ! in_array($image['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            return null;
+        }
+
+        return 'data:'.$image['mime'].';base64,'.base64_encode($contents);
     }
 }

@@ -316,11 +316,16 @@ class MembershipWorkflowTest extends TestCase
         $archiveId = DB::table('aaion_all_fields')->insertGetId([
             'full_name' => 'Kania Uji', 'user_member_id' => '00034', 'user_address_home_city' => 'Bandung',
             'user_oath_doc' => 'lampiran-arsip-uji.pdf', 'user_nik' => '3273000000000012',
+            'profile_photo' => 'profile_photo.png',
             'user_address_home' => 'Jalan Mawar 18', 'user_title_university' => 'Universitas Uji',
             'user_member_type' => 'Anggota biasa', 'user_reference_name_1' => 'Rina Uji',
             'description' => str_repeat('Riwayat praktik hukum dan kegiatan organisasi. ', 35),
         ], 'ID');
         $user = User::factory()->create(['name' => 'Maria Uji', 'email' => 'maria-uji@example.test']);
+        $disk = Storage::disk('local');
+        config(['aai.legacy_photos' => $disk->path('arsip')]);
+        $disk->putFileAs('arsip/'.$archiveId, UploadedFile::fake()->image('profile_photo.png', 180, 240), 'profile_photo.png');
+        $photo = $disk->putFileAs('members/'.$user->id, UploadedFile::fake()->image('portal.jpg', 200, 290), 'portal.jpg');
         $member = $user->membership()->create([
             'stage' => 'verified', 'nia' => '00123', 'expires_on' => '2031-02-14',
             'identity' => 'members/lampiran-portal-uji.pdf', 'city' => 'Bandung', 'office' => 'Kantor Hukum Uji',
@@ -336,11 +341,23 @@ class MembershipWorkflowTest extends TestCase
         $this->actingAs($user)->get($portalRoute)->assertForbidden();
         $this->get($archiveRoute)->assertForbidden();
         $this->actingAs(User::factory()->create(['staff' => true]));
+        $this->assertStringNotContainsString('/Subtype /Image', $this->get($portalRoute)->assertOk()->getContent());
+        $member->update(['photo' => $photo]);
         $portal = $this->get($portalRoute)->assertOk()->assertDownload('profil-anggota-portal-'.$member->id.'.pdf');
         $archive = $this->get($archiveRoute)->assertOk()->assertDownload('profil-anggota-arsip-'.$archiveId.'.pdf');
         $member->update(['legacy_id' => $archiveId]);
         $linked = $this->get($archiveRoute)->assertOk()->assertDownload('profil-anggota-arsip-'.$archiveId.'.pdf');
         $this->get($portalRoute)->assertOk()->assertDownload('profil-anggota-arsip-'.$archiveId.'.pdf');
+        $disk->put($photo, 'Berkas foto yang rusak');
+        $fallback = $this->get($portalRoute)->assertOk();
+
+        $portalImage = '~\/Subtype\s*\/Image\s*\/Width\s+200\s*\/Height\s+290\b~';
+        $archiveImage = '~\/Subtype\s*\/Image\s*\/Width\s+180\s*\/Height\s+240\b~';
+        $this->assertMatchesRegularExpression($portalImage, $portal->getContent());
+        $this->assertMatchesRegularExpression($archiveImage, $archive->getContent());
+        $this->assertMatchesRegularExpression($portalImage, $linked->getContent());
+        $this->assertDoesNotMatchRegularExpression($archiveImage, $linked->getContent());
+        $this->assertMatchesRegularExpression($archiveImage, $fallback->getContent());
 
         foreach ([$portal, $archive, $linked] as $response) {
             $response->assertHeader('Content-Type', 'application/pdf');
