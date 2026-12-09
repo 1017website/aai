@@ -20,7 +20,7 @@ class MembershipRenewalController extends Controller
         ));
         $this->logRenewal($request, ['membership_id' => $member->id], $previous, $expiry);
 
-        return to_route('staff.show', ['member' => $member, 'dari' => $request->query('dari')])
+        return to_route('staff.show', ['member' => $member] + $request->only('dari', 'q', 'sort', 'page'))
             ->with('status', 'Masa berlaku diperpanjang sampai '.Carbon::parse($expiry)->format('d/m/Y').'.');
     }
 
@@ -28,7 +28,7 @@ class MembershipRenewalController extends Controller
     {
         $expiry = $this->requestedExpiry($request);
         $previous = DB::transaction(function () use ($legacy, $legacyId, $expiry) {
-            $record = DB::table('aaion_all_fields')->where('ID', $legacyId)->lockForUpdate()->first();
+            $record = $legacy->lockMember($legacyId);
             abort_unless($record, 404);
 
             $account = Membership::where('legacy_id', $legacyId)->lockForUpdate()->first();
@@ -45,7 +45,7 @@ class MembershipRenewalController extends Controller
         });
         $this->logRenewal($request, ['legacy_id' => $legacyId], $previous, $expiry);
 
-        return to_route('staff.members.legacy.show', ['legacyId' => $legacyId] + $request->only('q', 'page'))
+        return to_route('staff.members.legacy.show', ['legacyId' => $legacyId] + $request->only('q', 'sort', 'page'))
             ->with('status', 'Masa berlaku diperpanjang sampai '.Carbon::parse($expiry)->format('d/m/Y').'.');
     }
 

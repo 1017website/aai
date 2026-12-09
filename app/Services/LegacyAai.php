@@ -10,9 +10,26 @@ use Illuminate\Support\Str;
 
 class LegacyAai
 {
-    private function members(): Builder
+    private const ACTIVATABLE_STATUSES = ['approved', 'awaiting_admin_review'];
+
+    public function members(): Builder
     {
-        return DB::table('aaion_all_fields');
+        return DB::table('aaion_all_fields')->whereNotExists(fn (Builder $query) => $query
+            ->from('deleted_legacy_members')->whereColumn('legacy_id', 'aaion_all_fields.ID'));
+    }
+
+    public function lockMember(int $id): ?object
+    {
+        // Lock the archive row first so activation, renewal, and deletion agree even before a deletion row exists.
+        $record = DB::table('aaion_all_fields')->where('ID', $id)->lockForUpdate()->first();
+        $deleted = DB::table('deleted_legacy_members')->where('legacy_id', $id)->lockForUpdate()->first();
+
+        return $deleted ? null : $record;
+    }
+
+    public function deleteMember(int $id): void
+    {
+        DB::table('deleted_legacy_members')->insert(['legacy_id' => $id, 'deleted_at' => now()]);
     }
 
     public function approved(): Builder
@@ -22,7 +39,12 @@ class LegacyAai
 
     public function activatable(): Builder
     {
-        return $this->members()->whereIn('account_status', ['approved', 'awaiting_admin_review']);
+        return $this->members()->whereIn('account_status', self::ACTIVATABLE_STATUSES);
+    }
+
+    public function canActivate(object $record): bool
+    {
+        return in_array($record->account_status, self::ACTIVATABLE_STATUSES, true);
     }
 
     public function numberMatches(string $number): Builder

@@ -7,19 +7,23 @@
         'anggota' => ['staff.members', 'Kembali ke anggota'],
         default => ['staff.applications', 'Kembali ke pengajuan'],
     };
+    $filters = $backRoute === 'staff.members' ? request()->only('q', 'sort', 'page') : [];
 @endphp
 @include('partials.staff-heading', ['title' => $member->user->name,
     'actionUrl' => $member->hasIssuedCard() ? route('member.card', ['member' => $member, 'dari' => request()->query('dari')]) : null,
     'actionLabel' => 'Lihat dan cetak kartu'])
 <section>
-    <a class="textlink" href="{{ route($backRoute) }}">{{ $backLabel }}</a>
+    <div class="actions">
+        <a class="textlink" href="{{ route($backRoute, $filters) }}">{{ $backLabel }}</a>
+        <a class="btn btn-line small" href="{{ route('staff.members.pdf', $member) }}">Unduh PDF</a>
+    </div>
     @include('partials.feedback')
     <div class="portalcols">
         <div class="stack">
             @if ($member->stage === 'verified')
                 @include('partials.staff-renewal', [
                     'currentExpiry' => $member->expires_on,
-                    'renewalUrl' => route('staff.members.renew', ['member' => $member, 'dari' => request()->query('dari')]),
+                    'renewalUrl' => route('staff.members.renew', ['member' => $member, 'dari' => request()->query('dari')] + $filters),
                 ])
             @endif
             <section class="panel">

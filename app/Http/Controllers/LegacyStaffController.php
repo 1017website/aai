@@ -2,23 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\MemberListRequest;
 use App\Models\Membership;
 use App\Services\LegacyAai;
 use App\Services\LegacyMemberArchive;
 use App\Services\PrivateDocument;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class LegacyStaffController extends Controller
 {
-    public function index(Request $request, LegacyAai $legacy, LegacyMemberArchive $archive)
+    public function index(MemberListRequest $request, LegacyAai $legacy, LegacyMemberArchive $archive)
     {
-        $data = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $data = $request->validated();
         $query = $data['q'] ?? '';
+        $sort = $data['sort'] ?? '';
+        $sortOptions = MemberListRequest::SORT_OPTIONS;
         $cityLabels = $legacy->cityLabels();
-        $records = DB::table('aaion_all_fields');
-        $portal = Membership::with('user')->whereNull('legacy_id')->where('stage', 'verified');
+        $records = $legacy->members();
+        $portal = Membership::with('user:id,name')->whereNull('legacy_id')->where('stage', 'verified');
         if ($query !== '') {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
             $number = strtoupper(bin2hex(LegacyAai::normalize($query)));
@@ -44,48 +48,91 @@ class LegacyStaffController extends Controller
         $total = $portalCount + $records->count();
         $page = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($total / $perPage)));
         $offset = ($page - 1) * $perPage;
-        $portalRows = $offset < $portalCount ? $portal->latest('id')->offset($offset)->limit($perPage)->get() : collect();
-        $legacyRows = $portalRows->count() < $perPage
-            ? $records->orderBy('ID')->offset(max(0, $offset - $portalCount))->limit($perPage - $portalRows->count())->get([
-                'ID', 'user_card_name', 'full_name', 'display_name', '_user_member_id',
-                'user_member_id', 'account_status', '_um_verified', 'profile_photo',
-                'user_address_home_city', 'user_address_office_city',
-            ])
-            : collect();
-        $accounts = Membership::whereIn('legacy_id', $legacyRows->pluck('ID'))->get()->keyBy('legacy_id');
+
+        $portal->latest('id')->select(['id', 'user_id', 'nia', 'city', 'stage', 'photo', 'expires_on']);
+        $records->orderBy('ID')->select([
+            'ID', 'user_card_name', 'full_name', 'display_name', '_user_member_id',
+            'user_member_id', 'account_status', '_um_verified', 'profile_photo', 'user_expiry_date',
+            'user_address_home_city', 'user_address_office_city',
+        ]);
+        if ($sort === '') {
+            $portalRows = $offset < $portalCount ? $portal->offset($offset)->limit($perPage)->get() : collect();
+            $legacyLimit = $perPage - $portalRows->count();
+            $legacyRows = $legacyLimit ? $records->offset(max(0, $offset - $portalCount))->limit($legacyLimit)->get() : collect();
+        } else {
+            $portalRows = $portal->get();
+            $legacyRows = $records->get();
+        }
+        $accounts = Membership::whereIntegerInRaw('legacy_id', $legacyRows->pluck('ID'))
+            ->get(['id', 'legacy_id', 'nia', 'city', 'stage', 'photo', 'expires_on'])->keyBy('legacy_id');
 
         $rows = $portalRows->toBase()->map(fn ($member) => [
+            'legacy_id' => null, 'account_id' => $member->id, 'portal_photo' => $member->photo, 'archive_photo' => null,
             'name' => $member->user->name, 'nia' => $member->nia, 'city' => $legacy->cityLabel($cityLabels, $member->city),
-            'status' => config('aai.stages.'.$member->stage),
-            'photo' => $member->photo ? route('member.file', [$member, 'photo']) : null,
-            'detail' => route('staff.show', ['member' => $member, 'dari' => 'anggota']), 'account' => null, 'active' => true,
-        ])->concat($legacyRows->map(function ($record) use ($legacy, $archive, $accounts, $cityLabels, $query, $page) {
+            'status' => config('aai.stages.'.$member->stage), 'expiry' => $member->expires_on,
+        ])->concat($legacyRows->map(function ($record) use ($legacy, $archive, $accounts, $cityLabels) {
             $account = $accounts->get($record->ID);
 
             return [
+                'legacy_id' => $record->ID, 'account_id' => $account?->id, 'portal_photo' => $account?->photo, 'archive_photo' => $record->profile_photo,
                 'name' => $legacy->name($record),
                 'nia' => $account?->nia ?: (trim((string) $record->_user_member_id) ?: trim((string) $record->user_member_id)),
                 'city' => $legacy->cityLabel($cityLabels, $account?->city, $record->user_address_office_city, $record->user_address_home_city),
                 'status' => $account ? config('aai.stages.'.$account->stage) : $archive->status($record),
-                'photo' => $account?->photo
-                    ? route('member.file', [$account, 'photo'])
-                    : ($record->profile_photo && $legacy->photo($record->ID, $record->profile_photo)
-                        ? route('staff.members.legacy.photo', ['legacyId' => $record->ID, 'mini' => 1]) : null),
-                'detail' => route('staff.members.legacy.show', ['legacyId' => $record->ID, 'q' => $query ?: null, 'page' => $page > 1 ? $page : null]),
-                'account' => $account ? route('staff.show', ['member' => $account, 'dari' => 'anggota']) : null, 'active' => $account !== null,
+                'expiry' => $account ? $account->expires_on : $legacy->expiry($record),
             ];
         }));
-        $members = (new LengthAwarePaginator($rows, $total, $perPage, $page, ['path' => $request->url()]))
-            ->appends(['q' => $query ?: null]);
 
-        return view('portal.staff-members', compact('members', 'query'));
+        if ($sort !== '') {
+            $rows = $this->sortedRows($rows, $sort)->slice($offset, $perPage);
+        }
+        $filters = ['q' => $data['q'] ?? null, 'sort' => $data['sort'] ?? null];
+        $rowFilters = $filters + ['page' => $page > 1 ? $page : null];
+        $rows = $rows->map(fn (array $row) => $row + $this->rowLinks($row, $rowFilters, $legacy));
+        $members = (new LengthAwarePaginator($rows, $total, $perPage, $page, ['path' => $request->url()]))
+            ->appends($filters);
+
+        return view('portal.staff-members', compact('members', 'query', 'sort', 'sortOptions'));
     }
 
-    public function show(Request $request, LegacyAai $legacy, LegacyMemberArchive $archive, int $legacyId)
+    private function sortedRows(Collection $rows, string $sort): Collection
     {
-        $record = DB::table('aaion_all_fields')->where('ID', $legacyId)->first();
+        [$column, $direction] = explode('_', $sort);
+        $key = fn (array $row) => $column === 'expiry' ? $row['expiry']?->toDateString() : $row[$column];
+
+        return $rows->sortBy([
+            fn (array $first, array $second) => blank($key($first)) <=> blank($key($second)),
+            fn (array $first, array $second) => strcmp(LegacyAai::normalize((string) $key($first)), LegacyAai::normalize((string) $key($second)))
+                * ($direction === 'asc' ? 1 : -1),
+        ]);
+    }
+
+    private function rowLinks(array $row, array $filters, LegacyAai $legacy): array
+    {
+        $portalUrl = $row['account_id'] ? route('staff.show', ['member' => $row['account_id'], 'dari' => 'anggota'] + $filters) : null;
+        $legacyId = $row['legacy_id'];
+        $photo = $row['portal_photo'] ? route('member.file', [$row['account_id'], 'photo']) : null;
+        if (! $photo && $row['archive_photo'] && $legacy->photo($legacyId, $row['archive_photo'])) {
+            $photo = route('staff.members.legacy.photo', ['legacyId' => $legacyId, 'mini' => 1]);
+        }
+        $prefix = $legacyId ? 'staff.members.legacy.' : 'staff.members.';
+        $params = $legacyId ? ['legacyId' => $legacyId] : ['member' => $row['account_id']];
+
+        return [
+            'photo' => $photo,
+            'detail' => $legacyId ? route($prefix.'show', $params + $filters) : $portalUrl,
+            'account' => $legacyId ? $portalUrl : null,
+            'active' => $row['account_id'] !== null,
+            'delete' => route($prefix.'delete', $params + $filters),
+            'pdf' => route($prefix.'pdf', $params),
+        ];
+    }
+
+    public function show(MemberListRequest $request, LegacyAai $legacy, LegacyMemberArchive $archive, int $legacyId)
+    {
+        $record = $legacy->members()->where('ID', $legacyId)->first();
         abort_unless($record, 404);
-        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $filters = $request->validated();
         $account = Membership::where('legacy_id', $legacyId)->first();
         $canRenew = $account ? $account->stage === 'verified' : $legacy->verified($record);
         $sections = $archive->sections($record, $legacy);
@@ -114,15 +161,15 @@ class LegacyStaffController extends Controller
         return response()->file($path);
     }
 
-    public function document(Request $request, LegacyAai $legacy, PrivateDocument $preview, int $legacyId, string $kind)
+    public function document(MemberListRequest $request, LegacyAai $legacy, PrivateDocument $preview, int $legacyId, string $kind)
     {
         $document = LegacyMemberArchive::DOCUMENTS[$kind] ?? null;
         abort_unless($document, 404);
         [$column, $title] = $document;
-        $name = DB::table('aaion_all_fields')->where('ID', $legacyId)->value($column);
+        $name = $legacy->members()->where('ID', $legacyId)->value($column);
         $path = $legacy->archiveFile($legacyId, $name);
         abort_unless($path, 404);
-        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $filters = $request->validated();
 
         return $preview->open($request, $path, $title, $kind.'.'.strtolower(pathinfo($path, PATHINFO_EXTENSION)),
             route('staff.members.legacy.show', ['legacyId' => $legacyId] + $filters));

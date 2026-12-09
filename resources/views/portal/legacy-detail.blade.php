@@ -7,8 +7,9 @@
 <section class="legacy-detail">
     <div class="actions legacy-back">
         <a class="btn btn-line small" href="{{ route('staff.members', $filters) }}">Kembali ke daftar anggota</a>
+        <a class="btn btn-line small" href="{{ route('staff.members.legacy.pdf', $record->ID) }}">Unduh PDF</a>
         @if ($account)
-            <a class="btn btn-dark small" href="{{ route('staff.show', ['member' => $account, 'dari' => 'anggota']) }}">Buka akun portal</a>
+            <a class="btn btn-dark small" href="{{ route('staff.show', ['member' => $account, 'dari' => 'anggota'] + $filters) }}">Buka akun portal</a>
         @endif
     </div>
     @include('partials.feedback')

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\AccountEmail;
+use App\Models\Membership;
 use App\Models\User;
 use App\Services\LegacyAai;
 use Illuminate\Auth\Events\PasswordReset;
@@ -106,14 +107,14 @@ class AccountController extends Controller
             ->limit(2)->get(['ID', 'user_email', 'account_status']);
         $record = $matches->count() === 1 ? $matches->first() : null;
 
-        if ($record && in_array($record->account_status, ['approved', 'awaiting_admin_review'], true) && filter_var(trim($record->user_email), FILTER_VALIDATE_EMAIL)) {
+        if ($record && $legacy->canActivate($record) && filter_var(trim($record->user_email), FILTER_VALIDATE_EMAIL)) {
             $email = mb_strtolower(trim($record->user_email));
             $url = URL::temporarySignedRoute('activation.edit', now()->addMinutes(30), [
                 'legacyId' => $record->ID,
                 'emailHash' => hash_hmac('sha256', $email, config('app.key')),
             ]);
             RateLimiter::attempt('aai-activation:'.$record->ID, 1, function () use ($email, $url) {
-                if (! User::where('email', $email)->exists()) {
+                if (! User::withTrashed()->where('email', $email)->exists()) {
                     Mail::to($email)->send(AccountEmail::activation($url));
                 }
             }, 300);
@@ -132,17 +133,17 @@ class AccountController extends Controller
         $data = $request->validate(['password' => ['required', 'confirmed', PasswordRule::min(10)]]);
 
         DB::transaction(function () use ($legacy, $legacyId, $emailHash, $data) {
-            $record = $legacy->activatable()->where('ID', $legacyId)->lockForUpdate()->first();
-            abort_unless($record, 404);
+            $record = $legacy->lockMember($legacyId);
+            abort_unless($record && $legacy->canActivate($record), 404);
             $email = mb_strtolower(trim($record->user_email));
             abort_unless(hash_equals(hash_hmac('sha256', $email, config('app.key')), $emailHash), 403);
 
-            if (User::where('email', $email)->exists()) {
+            if (User::withTrashed()->where('email', $email)->exists()) {
                 throw ValidationException::withMessages(['password' => 'Email sudah memiliki akun. Masuk atau gunakan pemulihan kata sandi. Jika akun belum terhubung ke NIA, hubungi sekretariat.']);
             }
 
             $number = $legacy->number($record);
-            $issued = $number && $legacy->verified($record);
+            $issued = $number && $legacy->verified($record) && ! Membership::withTrashed()->where('nia', $number)->exists();
             $stage = $issued ? 'verified' : ($record->account_status === 'approved' ? 'profile' : 'screen');
             $user = User::create(['name' => Str::limit($legacy->name($record), 200, ''), 'email' => $email, 'password' => $data['password']]);
             $user->markEmailAsVerified();

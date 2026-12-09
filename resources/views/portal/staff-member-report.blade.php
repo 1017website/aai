@@ -5,7 +5,7 @@
     'title' => 'Sebaran anggota',
     'description' => 'Rekap kota dan kabupaten dari data anggota portal dan arsip lama.',
     'actionUrl' => route('staff.members.export', ['kota' => $city ?: null]),
-    'actionLabel' => 'Unduh Excel',
+    'actionLabel' => 'Unduh Excel lengkap',
 ])
 @include('partials.feedback')
 <div class="staff-member-totals">

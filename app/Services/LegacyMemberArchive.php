@@ -61,67 +61,80 @@ class LegacyMemberArchive
         'perpanjangan' => ['user_payment_proof_ext', 'Bukti pembayaran perpanjangan'],
     ];
 
-    public function sections(object $record, LegacyAai $legacy): array
+    public function fields(): array
     {
-        $cities = $legacy->cityLabels();
         $groups = [
             'Identitas dan kontak' => [
-                'Nama lengkap' => $record->full_name, 'Nama pada kartu' => $record->user_card_name,
-                'NIK' => $record->user_nik, 'Jenis kelamin' => $record->gender,
-                'Tanggal lahir' => $this->date($record->birth_date),
-                'Email' => $record->user_email, 'Ponsel' => $record->mobile_number,
-                'Telepon' => $record->phone_number, 'WhatsApp' => $record->whatsapp,
-                'Tentang anggota' => $record->description,
+                'Nama lengkap' => 'full_name', 'Nama pada kartu' => 'user_card_name',
+                'NIK' => 'user_nik', 'Jenis kelamin' => 'gender', 'Tanggal lahir' => 'birth_date',
+                'Email' => 'user_email', 'Ponsel' => 'mobile_number', 'Telepon' => 'phone_number',
+                'WhatsApp' => 'whatsapp', 'Tentang anggota' => 'description',
             ],
             'Keanggotaan' => [
-                'NIA pada arsip' => $record->_user_member_id, 'NIA alternatif' => $record->user_member_id,
-                'Status' => $this->status($record), 'Jenis anggota' => $record->user_member_type,
-                'Pengurus / DPC' => $record->user_board,
-                'Wilayah' => $legacy->cityLabel($cities + self::PROVINCES, $record->user_board_area) ?? $record->user_board_area,
-                'Jabatan' => $record->user_management_position,
-                'Tanggal pendaftaran' => $this->date($record->user_registered),
-                'Tanggal verifikasi' => $this->date($record->_um_verified_date),
-                'Masa berlaku' => $legacy->expiry($record)?->format('d/m/Y'),
-                'Visibilitas arsip' => $legacy->hidden($record) ? 'Disembunyikan' : 'Tidak ditandai tersembunyi',
+                'NIA pada arsip' => '_user_member_id', 'NIA alternatif' => 'user_member_id',
+                'Status' => 'account_status', 'Jenis anggota' => 'user_member_type', 'Pengurus / DPC' => 'user_board',
+                'Wilayah' => 'user_board_area', 'Jabatan' => 'user_management_position',
+                'Tanggal pendaftaran' => 'user_registered', 'Tanggal verifikasi' => '_um_verified_date',
+                'Masa berlaku' => 'user_expiry_date', 'Visibilitas arsip' => 'hide_in_members',
             ],
-            'Alamat domisili' => $this->address($record, 'home', $legacy, $cities),
-            'Kantor' => ['Nama kantor' => $record->user_address_office_name]
-                + $this->address($record, 'office', $legacy, $cities) + [
-                    'Email kantor' => $record->user_address_office_email,
-                    'Telepon kantor' => $record->user_address_office_phone,
-                    'Faks' => $record->user_address_office_fax,
-                ],
+            'Alamat domisili' => $this->addressFields('home'),
+            'Kantor' => ['Nama kantor' => 'user_address_office_name'] + $this->addressFields('office') + [
+                'Email kantor' => 'user_address_office_email', 'Telepon kantor' => 'user_address_office_phone',
+                'Faks' => 'user_address_office_fax',
+            ],
             'Profesi dan pendidikan' => [
-                'Pengadilan pengambilan sumpah' => $record->user_oath_court,
-                'Tanggal sumpah' => $this->date($record->user_oath_date),
+                'Pengadilan pengambilan sumpah' => 'user_oath_court', 'Tanggal sumpah' => 'user_oath_date',
             ],
             'Referensi anggota' => [
-                'Referensi 1' => $record->user_reference_name_1, 'Ponsel referensi 1' => $record->user_reference_mobile_1,
-                'Konfirmasi referensi 1' => $record->user_reference_confirm_1,
-                'Referensi 2' => $record->user_reference_name_2, 'Ponsel referensi 2' => $record->user_reference_mobile_2,
-                'Konfirmasi referensi 2' => $record->user_reference_confirm_2,
+                'Referensi 1' => 'user_reference_name_1', 'Ponsel referensi 1' => 'user_reference_mobile_1',
+                'Konfirmasi referensi 1' => 'user_reference_confirm_1',
+                'Referensi 2' => 'user_reference_name_2', 'Ponsel referensi 2' => 'user_reference_mobile_2',
+                'Konfirmasi referensi 2' => 'user_reference_confirm_2',
             ],
             'Iuran' => [
-                'Kode pembayaran' => $record->user_payment_code, 'Status iuran' => $record->user_payment_done,
-                'Tanggal pembayaran' => $this->date($record->user_payment_date),
-                'Status perpanjangan' => $record->user_payment_done_ext,
-                'Tanggal perpanjangan' => $this->date($record->user_payment_date_ext),
+                'Kode pembayaran' => 'user_payment_code', 'Status iuran' => 'user_payment_done',
+                'Tanggal pembayaran' => 'user_payment_date', 'Status perpanjangan' => 'user_payment_done_ext',
+                'Tanggal perpanjangan' => 'user_payment_date_ext',
             ],
         ];
 
         foreach (['' => 'pendidikan utama', '_ext' => 'pendidikan tambahan', '_s2' => 'S2',
             '_s2_ext' => 'S2 tambahan', '_s3' => 'S3', '_s3_ext' => 'S3 tambahan', '_other' => 'pendidikan lainnya'] as $suffix => $label) {
-            $groups['Profesi dan pendidikan']['Gelar '.$label] = $record->{'user_title'.$suffix};
-            $groups['Profesi dan pendidikan']['Perguruan tinggi '.$label] = $record->{'user_title_university'.$suffix};
-            $groups['Profesi dan pendidikan']['Tahun lulus '.$label] = $record->{'user_title_year'.$suffix};
-        }
-
-        foreach ($groups as $title => $fields) {
-            $values = array_map($this->text(...), $fields);
-            $groups[$title] = array_filter($values, fn ($value) => $value !== null);
+            $groups['Profesi dan pendidikan']['Gelar '.$label] = 'user_title'.$suffix;
+            $groups['Profesi dan pendidikan']['Perguruan tinggi '.$label] = 'user_title_university'.$suffix;
+            $groups['Profesi dan pendidikan']['Tahun lulus '.$label] = 'user_title_year'.$suffix;
         }
 
         return $groups;
+    }
+
+    public function sections(object $record, LegacyAai $legacy, ?array $cities = null): array
+    {
+        $cities ??= $legacy->cityLabels();
+        $sections = [];
+        foreach ($this->fields() as $title => $fields) {
+            $sections[$title] = [];
+            foreach ($fields as $label => $column) {
+                $raw = $record->$column ?? null;
+                $value = match ($column) {
+                    'birth_date', 'user_registered', '_um_verified_date', 'user_oath_date',
+                    'user_payment_date', 'user_payment_date_ext' => $this->date($raw),
+                    'account_status' => $this->status($record),
+                    'user_board_area' => $legacy->cityLabel($cities + self::PROVINCES, $raw) ?? $raw,
+                    'user_expiry_date' => $legacy->expiry($record)?->format('d/m/Y'),
+                    'hide_in_members' => $legacy->hidden($record) ? 'Disembunyikan' : 'Tidak ditandai tersembunyi',
+                    'user_address_home_city', 'user_address_office_city' => $legacy->cityLabel($cities, $raw) ?? $raw,
+                    'user_address_home_province', 'user_address_office_province' => self::PROVINCES[trim((string) $raw)] ?? $raw,
+                    default => $raw,
+                };
+                $value = $this->text($value);
+                if ($value !== null) {
+                    $sections[$title][$label] = $value;
+                }
+            }
+        }
+
+        return $sections;
     }
 
     public function documents(object $record, LegacyAai $legacy): array
@@ -148,17 +161,13 @@ class LegacyMemberArchive
         };
     }
 
-    private function address(object $record, string $kind, LegacyAai $legacy, array $cities): array
+    private function addressFields(string $kind): array
     {
         $prefix = 'user_address_'.$kind;
-        $city = $record->{$prefix.'_city'};
-        $province = $record->{$prefix.'_province'};
 
         return [
-            'Alamat' => $record->$prefix, 'Kelurahan' => $record->{$prefix.'_urban'},
-            'Kecamatan' => $record->{$prefix.'_district'}, 'Kota / kabupaten' => $legacy->cityLabel($cities, $city) ?? $city,
-            'Provinsi' => self::PROVINCES[trim((string) $province)] ?? $province,
-            'Kode pos' => $record->{$prefix.'_postcode'},
+            'Alamat' => $prefix, 'Kelurahan' => $prefix.'_urban', 'Kecamatan' => $prefix.'_district',
+            'Kota / kabupaten' => $prefix.'_city', 'Provinsi' => $prefix.'_province', 'Kode pos' => $prefix.'_postcode',
         ];
     }
 

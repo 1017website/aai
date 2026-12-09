@@ -11,12 +11,20 @@
 <section class="panel staff-panel">
         <form class="tabletools staff-filters" method="get" action="{{ route('staff.members') }}">
             <label class="field">Nama, NIA lengkap, email, atau kota<input type="search" name="q" maxlength="100" value="{{ $query }}"></label>
-            <button class="btn btn-dark" type="submit">Cari anggota</button>
+            <label class="field">Urutkan
+                <select name="sort">
+                    <option value="">Urutan bawaan</option>
+                    @foreach ($sortOptions as $value => $label)
+                        <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button class="btn btn-dark" type="submit">Terapkan</button>
         </form>
         <p class="intro">{{ number_format($members->total(), 0, ',', '.') }} entri {{ $query !== '' ? 'ditemukan' : 'keanggotaan' }}</p>
         <div class="tablebox" role="region" aria-label="Daftar anggota" tabindex="0">
             <table class="legacy-table">
-                <thead><tr><th scope="col">Anggota</th><th scope="col">NIA</th><th scope="col">Kota</th><th scope="col">Status</th><th scope="col">Akun portal</th></tr></thead>
+                <thead><tr><th scope="col">Anggota</th><th scope="col">NIA</th><th scope="col">Kota</th><th scope="col">Status</th><th scope="col">Berlaku sampai</th><th scope="col">Akun portal</th><th scope="col">Aksi</th></tr></thead>
                 <tbody>
                     @forelse ($members as $member)
                         <tr>
@@ -34,6 +42,13 @@
                             <td>{{ $member['city'] ?: '—' }}</td>
                             <td>{{ $member['status'] }}</td>
                             <td>
+                                @if ($member['expiry'])
+                                    <time datetime="{{ $member['expiry']->toDateString() }}">{{ $member['expiry']->format('d/m/Y') }}</time>
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td>
                                 @if ($member['account'])
                                     <a class="textlink" href="{{ $member['account'] }}">Buka akun</a>
                                 @elseif ($member['active'])
@@ -42,9 +57,13 @@
                                     Belum diaktifkan
                                 @endif
                             </td>
+                            <td><div class="staff-row-actions">
+                                <a class="textlink" href="{{ $member['pdf'] }}" aria-label="Unduh PDF anggota {{ $member['name'] }}">Unduh PDF</a>
+                                <a class="textlink" href="{{ $member['delete'] }}" aria-label="Hapus anggota {{ $member['name'] }}">Hapus</a>
+                            </div></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5">Tidak ada anggota yang cocok.</td></tr>
+                        <tr><td colspan="7">Tidak ada anggota yang cocok.</td></tr>
                     @endforelse
                 </tbody>
             </table>

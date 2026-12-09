@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -169,17 +170,30 @@ class MembershipWorkflowTest extends TestCase
         $archiveId = DB::table('aaion_all_fields')->insertGetId([
             'user_card_name' => '=Arsip Uji', 'user_member_id' => '00123',
             'account_status' => 'approved', '_um_verified' => 'verified', 'user_address_home_city' => '32.73',
+            'user_nik' => '0123456789012345', 'mobile_number' => '081234567890',
+            'user_email' => 'arsip-uji@example.test', 'user_address_home' => 'Jalan Uji 17', 'user_address_home_postcode' => '04012',
+            'birth_date' => '1980-04-27', 'user_title_university_s2' => 'Universitas Uji', 'user_reference_name_2' => 'Referensi Arsip',
+            'user_oath_doc' => 'lampiran-rahasia-uji.pdf', 'user_payment_date' => '2018-03-12',
+            'user_expiry_date' => (string) Carbon::parse('2030-03-01', 'Asia/Jakarta')->timestamp,
         ]);
         DB::table('aaion_all_fields')->insert([
             'user_card_name' => 'Arsip Wilayah Kosong', 'account_status' => 'awaiting_admin_review',
+            'user_expiry_date' => (string) Carbon::parse('2029-04-02', 'Asia/Jakarta')->timestamp,
         ]);
 
-        User::factory()->create(['name' => 'Akun terhubung'])->membership()->create([
-            'legacy_id' => $archiveId, 'stage' => 'verified', 'nia' => '00124', 'city' => '32.73',
+        $linked = User::factory()->create(['name' => 'Akun terhubung', 'email' => 'portal-uji@example.test'])->membership()->create([
+            'legacy_id' => $archiveId, 'stage' => 'verified', 'nia' => '00124', 'city' => '32.73', 'expires_on' => '2032-05-17',
+            'office' => 'Kantor Uji', 'oath_on' => '2020-06-08',
         ]);
+        $linked->payments()->create(['status' => 'paid', 'expires_on' => '2032-05-17', 'note' => '=Catatan uji', 'proof' => 'bukti-rahasia-uji.pdf']);
+        $linked->payments()->create(['status' => 'pending', 'proof' => 'bukti-kedua-uji.pdf']);
         User::factory()->create(['name' => 'Anggota Portal'])->membership()->create([
             'stage' => 'verified', 'nia' => '00999', 'city' => 'Kota Bandung',
         ]);
+        $otherCity = User::factory()->create(['name' => 'Anggota Luar Kota'])->membership()->create([
+            'stage' => 'verified', 'nia' => '00998', 'city' => 'Surabaya',
+        ]);
+        $otherCity->payments()->create(['proof' => 'iuran-luar-kota.pdf']);
         User::factory()->create(['name' => 'Calon Anggota'])->membership()->create([
             'stage' => 'screen', 'city' => 'Kota Bandung',
         ]);
@@ -195,7 +209,7 @@ class MembershipWorkflowTest extends TestCase
         $this->get(route('staff.members', ['q' => '32.73']))
             ->assertOk()->assertSee('=Arsip Uji')->assertSee('Kota Bandung');
         $this->get(route('staff.members.report'))
-            ->assertOk()->assertSee('3 entri ditampilkan')->assertSee('Wilayah belum tercatat')
+            ->assertOk()->assertSee('4 entri ditampilkan')->assertSee('Wilayah belum tercatat')
             ->assertSee('id="report-city-search"', false);
         $this->get(route('staff.members.report', ['kota' => 'Kota Bandung']))
             ->assertOk()->assertSee('2 entri ditampilkan')->assertSee('Unduh Excel');
@@ -213,12 +227,234 @@ class MembershipWorkflowTest extends TestCase
             $this->assertSame(['Nama', 'NIA', 'Kota/Kabupaten', 'Status keanggotaan', 'Sumber data'], $sheet->rangeToArray('A1:E1')[0]);
             $this->assertSame(['Anggota Portal', '00999', 'Kota Bandung'], $sheet->rangeToArray('A2:C2')[0]);
             $this->assertSame(['=Arsip Uji', '00124', 'Kota Bandung'], $sheet->rangeToArray('A3:C3')[0]);
-            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('A3')->getDataType());
-            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+            $this->assertSame(DataType::TYPE_INLINE, $sheet->getCell('A3')->getDataType());
+            $this->assertSame(DataType::TYPE_INLINE, $sheet->getCell('B2')->getDataType());
+            $this->assertSame('17/05/2032', $sheet->getCell('F3')->getFormattedValue());
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('F3')->getDataType());
+            $this->assertSame(['portal-uji@example.test', '081234567890', '0123456789012345'], $sheet->rangeToArray('G3:I3')[0]);
+            $this->assertSame(DataType::TYPE_INLINE, $sheet->getCell('I3')->getDataType());
+
+            $details = array_combine($sheet->rangeToArray('A1:'.$sheet->getHighestDataColumn().'1')[0],
+                $sheet->rangeToArray('A3:'.$sheet->getHighestDataColumn().'3')[0]);
+            $this->assertSame('arsip-uji@example.test', $details['Arsip - Email']);
+            $this->assertSame('Kantor Uji', $details['Portal - Kantor']);
+            $this->assertSame('08/06/2020', $details['Portal - Tanggal sumpah']);
+            $this->assertSame('27/04/1980', $details['Arsip - Tanggal lahir']);
+            $this->assertSame('01/03/2030', $details['Arsip - Masa berlaku']);
+            $this->assertSame('Jalan Uji 17', $details['Domisili - Alamat']);
+            $this->assertSame('04012', $details['Domisili - Kode pos']);
+            $this->assertSame('Universitas Uji', $details['Arsip - Perguruan tinggi S2']);
+            $this->assertSame('Referensi Arsip', $details['Arsip - Referensi 2']);
+            $this->assertSame('12/03/2018', $details['Iuran arsip - Tanggal pembayaran']);
+
+            $dues = $workbook->getSheetByName('Riwayat Iuran');
+            $this->assertSame(3, $dues->getHighestDataRow());
+            $this->assertSame('00124', $dues->getCell('B3')->getFormattedValue());
+            $this->assertSame('Dikonfirmasi', $dues->getCell('E3')->getFormattedValue());
+            $this->assertSame('17/05/2032', $dues->getCell('F3')->getFormattedValue());
+            $this->assertSame('=Catatan uji', $dues->getCell('G3')->getFormattedValue());
+            $this->assertSame(DataType::TYPE_INLINE, $dues->getCell('G3')->getDataType());
+            $this->assertSame('A1:G3', $dues->getAutoFilter()->getRange());
+            $zip = new \ZipArchive;
+            $zip->open($file);
+            $strings = $zip->getFromName('xl/worksheets/sheet1.xml').$zip->getFromName('xl/worksheets/sheet2.xml');
+            $this->assertStringNotContainsString('lampiran-rahasia-uji.pdf', $strings);
+            $this->assertStringNotContainsString('bukti-rahasia-uji.pdf', $strings);
+            $this->assertStringNotContainsString('iuran-luar-kota.pdf', $strings);
+            $zip->close();
+            $workbook->disconnectWorksheets();
+
+            file_put_contents($file, $this->get(route('staff.members.export'))->streamedContent());
+            $workbook = (new Xlsx)->load($file);
+            $sheet = $workbook->getActiveSheet();
+            $this->assertSame(5, $sheet->getHighestDataRow());
+            $this->assertSame('Arsip Wilayah Kosong', $sheet->getCell('A5')->getFormattedValue());
+            $this->assertSame('02/04/2029', $sheet->getCell('F5')->getFormattedValue());
+            $this->assertSame(4, $workbook->getSheetByName('Riwayat Iuran')->getHighestDataRow());
             $workbook->disconnectWorksheets();
         } finally {
             unlink($file);
         }
+    }
+
+    public function test_staff_can_sort_the_searched_member_list_across_portal_and_archive_pages(): void
+    {
+        $portal = User::factory()->create(['name' => 'Zaki Uji'])->membership()->create([
+            'stage' => 'verified', 'city' => 'Bandung', 'nia' => '00201', 'expires_on' => '2032-02-01',
+        ]);
+        $linked = DB::table('aaion_all_fields')->insertGetId([
+            'full_name' => 'Bela Uji', 'user_address_home_city' => 'Bandung', 'user_member_id' => '00100',
+            'user_expiry_date' => (string) Carbon::parse('2033-04-01', 'Asia/Jakarta')->timestamp,
+        ], 'ID');
+        User::factory()->create()->membership()->create(['legacy_id' => $linked, 'stage' => 'verified', 'expires_on' => '2030-04-01']);
+        DB::table('aaion_all_fields')->insert([
+            'full_name' => 'Ari Uji', 'user_address_home_city' => 'Bandung', 'user_member_id' => '00012',
+            'user_expiry_date' => (string) Carbon::parse('2031-08-03', 'Asia/Jakarta')->timestamp,
+        ]);
+        for ($number = 1; $number <= 23; $number++) {
+            DB::table('aaion_all_fields')->insert(['full_name' => sprintf('Nara Uji %02d', $number), 'user_address_home_city' => 'Bandung']);
+        }
+
+        $this->actingAs(User::factory()->create(['staff' => true]));
+        $filters = ['q' => 'Bandung', 'sort' => 'name_asc'];
+        $this->get(route('staff.members', $filters))->assertOk()->assertSee('Berlaku sampai')
+            ->assertSeeInOrder(['Ari Uji', 'Bela Uji', 'Nara Uji 01'])->assertDontSee('Zaki Uji')
+            ->assertSee(route('staff.members', $filters + ['page' => 2]));
+        $this->get(route('staff.members', $filters + ['page' => 2]))->assertOk()->assertSee('Zaki Uji')
+            ->assertSee(route('staff.members.pdf', $portal))->assertDontSee('Ari Uji');
+        $this->get(route('staff.members', ['sort' => 'expiry_asc']))->assertOk()
+            ->assertSeeInOrder(['Bela Uji', '01/04/2030', 'Ari Uji', '03/08/2031', 'Zaki Uji', '01/02/2032', 'Nara Uji 01'])
+            ->assertDontSee('01/04/2033');
+        $this->get(route('staff.members', ['sort' => 'expiry_desc']))->assertOk()
+            ->assertSeeInOrder(['Zaki Uji', 'Ari Uji', 'Bela Uji', 'Nara Uji 01']);
+        $this->get(route('staff.members', ['sort' => 'nia_asc']))->assertOk()
+            ->assertSeeInOrder(['Ari Uji', 'Bela Uji', 'Zaki Uji', 'Nara Uji 01']);
+    }
+
+    public function test_staff_can_download_private_member_pdfs_for_portal_and_archive_profiles(): void
+    {
+        $archiveId = DB::table('aaion_all_fields')->insertGetId([
+            'full_name' => 'Kania Uji', 'user_member_id' => '00034', 'user_address_home_city' => 'Bandung',
+            'user_oath_doc' => 'lampiran-arsip-uji.pdf', 'user_nik' => '3273000000000012',
+            'user_address_home' => 'Jalan Mawar 18', 'user_title_university' => 'Universitas Uji',
+            'user_member_type' => 'Anggota biasa', 'user_reference_name_1' => 'Rina Uji',
+            'description' => str_repeat('Riwayat praktik hukum dan kegiatan organisasi. ', 35),
+        ], 'ID');
+        $user = User::factory()->create(['name' => 'Maria Uji', 'email' => 'maria-uji@example.test']);
+        $member = $user->membership()->create([
+            'stage' => 'verified', 'nia' => '00123', 'expires_on' => '2031-02-14',
+            'identity' => 'members/lampiran-portal-uji.pdf', 'city' => 'Bandung', 'office' => 'Kantor Hukum Uji',
+            'oath_location' => 'Pengadilan Tinggi Bandung', 'oath_on' => '2024-02-14',
+        ]);
+        $member->payments()->create([
+            'proof' => 'members/bukti-uji.pdf', 'status' => 'paid', 'note' => 'Iuran dikonfirmasi', 'expires_on' => '2031-02-14',
+        ]);
+        $portalRoute = route('staff.members.pdf', $member);
+        $archiveRoute = route('staff.members.legacy.pdf', $archiveId);
+
+        $this->get($portalRoute)->assertRedirect(route('login'));
+        $this->actingAs($user)->get($portalRoute)->assertForbidden();
+        $this->get($archiveRoute)->assertForbidden();
+        $this->actingAs(User::factory()->create(['staff' => true]));
+        $portal = $this->get($portalRoute)->assertOk()->assertDownload('profil-anggota-portal-'.$member->id.'.pdf');
+        $archive = $this->get($archiveRoute)->assertOk()->assertDownload('profil-anggota-arsip-'.$archiveId.'.pdf');
+        $member->update(['legacy_id' => $archiveId]);
+        $linked = $this->get($archiveRoute)->assertOk()->assertDownload('profil-anggota-arsip-'.$archiveId.'.pdf');
+        $this->get($portalRoute)->assertOk()->assertDownload('profil-anggota-arsip-'.$archiveId.'.pdf');
+
+        foreach ([$portal, $archive, $linked] as $response) {
+            $response->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+            $this->assertStringStartsWith('%PDF-', $response->getContent());
+            $this->assertStringNotContainsString('/EmbeddedFiles', $response->getContent());
+        }
+
+        $this->delete(route('staff.members.legacy.destroy', $archiveId))->assertRedirect();
+        $this->get($archiveRoute)->assertNotFound();
+        $this->get($portalRoute)->assertNotFound();
+    }
+
+    public function test_secretariat_can_confirm_and_delete_a_portal_member(): void
+    {
+        $user = User::factory()->create(['name' => 'Anggota Portal Uji']);
+        $member = $user->membership()->create([
+            'stage' => 'verified', 'nia' => '00123', 'card_token' => (string) Str::uuid(),
+            'directory_visible' => true, 'city' => 'Bandung',
+        ]);
+        $payment = $member->payments()->create(['proof' => 'members/bukti-uji.pdf']);
+        Storage::disk('local')->put($payment->proof, 'Bukti uji');
+        $staff = User::factory()->create(['staff' => true]);
+        $list = route('staff.members', ['q' => 'Bandung']);
+        $confirm = route('staff.members.delete', ['member' => $member, 'q' => 'Bandung']);
+        $destroy = route('staff.members.destroy', ['member' => $member, 'q' => 'Bandung']);
+
+        $this->delete($destroy)->assertRedirect(route('login'));
+        $this->actingAs($user)->get($confirm)->assertForbidden();
+        $this->delete($destroy)->assertForbidden();
+
+        $this->actingAs($staff)->get($list)->assertOk()->assertSee($confirm);
+        $this->get($confirm)->assertOk()->assertSee($user->name)->assertSee($member->nia)
+            ->assertSee($destroy)->assertSee($list)->assertSee('Batal');
+        $this->assertNotSoftDeleted($member);
+        $this->post($destroy, ['_method' => 'DELETE'])->assertRedirect($list)->assertSessionHas('status', 'Anggota berhasil dihapus.');
+        $this->delete($destroy)->assertNotFound();
+
+        $this->assertSoftDeleted($member);
+        $this->assertSoftDeleted($user);
+        $this->assertModelExists($payment);
+        Storage::disk('local')->assertExists($payment->proof);
+        $this->get($list)->assertOk()->assertDontSee($user->name);
+        $this->get(route('staff.members.report'))->assertOk()->assertSee('0 entri ditampilkan');
+        $this->get(route('staff.dues'))->assertOk()->assertDontSee($user->name);
+        $this->get(route('payment.proof', $payment))->assertNotFound();
+        $this->get(route('verifikasi.token', $member->card_token))->assertNotFound();
+        $this->get(route('direktori.show', ['source' => 'portal', 'id' => $member->id]))->assertNotFound();
+
+        $this->post(route('logout'));
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_deleting_archive_members_also_removes_linked_memberships_and_blocks_old_activation_links(): void
+    {
+        $verified = ['account_status' => 'approved', '_um_verified' => 'verified'];
+        $unlinked = DB::table('aaion_all_fields')->insertGetId($verified + [
+            'display_name' => 'Anggota Arsip Uji', 'user_member_id' => '00456', 'user_email' => 'arsip-uji@example.test',
+        ], 'ID');
+        $linked = DB::table('aaion_all_fields')->insertGetId($verified + [
+            'display_name' => 'Anggota Terhubung Uji', 'user_member_id' => '00789',
+        ], 'ID');
+        $user = User::factory()->create();
+        $member = $user->membership()->create([
+            'legacy_id' => $linked, 'stage' => 'verified', 'nia' => '00789',
+            'card_token' => (string) Str::uuid(), 'directory_visible' => true,
+        ]);
+        $activationUrl = URL::temporarySignedRoute('activation.edit', now()->addMinutes(30), [
+            'legacyId' => $unlinked, 'emailHash' => hash_hmac('sha256', 'arsip-uji@example.test', config('app.key')),
+        ]);
+
+        $this->actingAs($user)->delete(route('staff.members.legacy.destroy', $unlinked))->assertForbidden();
+        $this->actingAs(User::factory()->create(['staff' => true]));
+        $this->get(route('staff.members.legacy.delete', $unlinked))->assertOk()->assertSee('Anggota Arsip Uji')->assertSee('00456');
+        $this->delete(route('staff.members.destroy', $member))->assertNotFound();
+        $this->delete(route('staff.members.legacy.destroy', $linked))->assertRedirect(route('staff.members'));
+        $this->delete(route('staff.members.legacy.destroy', $unlinked))->assertRedirect(route('staff.members'));
+
+        $this->assertSoftDeleted($member);
+        $this->assertSoftDeleted($user);
+        foreach ([$linked, $unlinked] as $id) {
+            $this->assertDatabaseHas('deleted_legacy_members', ['legacy_id' => $id]);
+            $this->assertDatabaseHas('aaion_all_fields', ['ID' => $id]);
+            $this->get(route('staff.members.legacy.show', $id))->assertNotFound();
+            $this->get(route('direktori.show', ['source' => 'arsip', 'id' => $id]))->assertNotFound();
+        }
+        $this->get(route('staff.members'))->assertOk()->assertDontSee('Anggota Arsip Uji')->assertDontSee('Anggota Terhubung Uji');
+        $this->get(route('staff.members.report'))->assertOk()->assertSee('0 entri ditampilkan');
+        $this->get(route('verifikasi.token', $member->card_token))->assertNotFound();
+        $this->post(route('verifikasi.search'), ['nia' => '00456'])->assertOk()->assertDontSee('Anggota Arsip Uji');
+        $this->post(route('verifikasi.search'), ['nia' => '00789'])->assertOk()->assertDontSee('Anggota Terhubung Uji');
+
+        $this->post(route('logout'));
+        $this->post($activationUrl, ['password' => 'legacy-password', 'password_confirmation' => 'legacy-password'])
+            ->assertNotFound();
+    }
+
+    public function test_a_deleted_portal_membership_still_reserves_its_nia(): void
+    {
+        $member = User::factory()->create()->membership()->create(['stage' => 'verified', 'nia' => '00123']);
+        $applicant = User::factory()->create()->membership()->create([
+            'stage' => 'review', 'city' => 'Bandung', 'oath_on' => today(), 'oath_location' => 'Bandung',
+            'identity' => 'identitas.pdf', 'diploma' => 'ijazah.pdf', 'oath_document' => 'sumpah.pdf',
+            'reference_one' => 'Referensi 1', 'reference_two' => 'Referensi 2',
+        ]);
+        $applicant->payments()->create(['proof' => 'bukti.pdf', 'status' => 'paid']);
+
+        $this->actingAs(User::factory()->create(['staff' => true]))
+            ->delete(route('staff.members.destroy', $member))->assertRedirect(route('staff.members'));
+        $this->post(route('staff.update', $applicant), [
+            'decision' => 'issue', 'nia' => $member->nia, 'expires_on' => today()->addYear()->toDateString(),
+        ])->assertSessionHasErrors('nia');
+        $this->assertSame('review', $applicant->fresh()->stage);
     }
 
     public function test_staff_can_replace_legacy_payment_instructions_from_the_cms(): void

@@ -17,15 +17,15 @@ use Illuminate\Validation\ValidationException;
 
 class StaffController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, LegacyAai $legacy)
     {
         if ($request->hasAny(['q', 'stage'])) {
             return to_route('staff.applications', $request->only('q', 'stage', 'page'));
         }
 
         $counts = Membership::query()->selectRaw('stage, count(*) as total')->groupBy('stage')->pluck('total', 'stage');
-        $pendingPayments = Payment::where('status', 'pending')->count();
-        $memberCount = DB::table('aaion_all_fields')->count()
+        $pendingPayments = Payment::has('membership')->where('status', 'pending')->count();
+        $memberCount = $legacy->members()->count()
             + Membership::whereNull('legacy_id')->where('stage', 'verified')->count();
         $recent = Membership::with('user')->whereIn('stage', ['screen', 'review'])->latest('id')->limit(5)->get();
 
@@ -60,10 +60,11 @@ class StaffController extends Controller
         ]);
         $query = $data['q'] ?? '';
         $status = $request->has('status') ? ($data['status'] ?? '') : 'pending';
-        $payments = Payment::with('membership.user');
-        if ($query !== '') {
-            $payments->whereHas('membership', fn ($members) => $this->searchMembers($members, $query));
-        }
+        $payments = Payment::with('membership.user')->whereHas('membership', function (Builder $members) use ($query) {
+            if ($query !== '') {
+                $this->searchMembers($members, $query);
+            }
+        });
         if ($status !== '') {
             $payments->where('status', $status);
         }
@@ -123,7 +124,7 @@ class StaffController extends Controller
                 $nia = LegacyAai::normalize($data['nia']);
                 $numbers = $legacy->numberMatches($nia)->pluck('ID');
                 if ($numbers->contains(fn ($id) => (int) $id !== (int) $member->legacy_id)
-                    || Membership::where('nia', $nia)->whereKeyNot($member->id)->exists()) {
+                    || Membership::withTrashed()->where('nia', $nia)->whereKeyNot($member->id)->exists()) {
                     throw ValidationException::withMessages(['nia' => 'NIA sudah digunakan anggota lain atau tercatat ganda.']);
                 }
 
@@ -168,10 +169,11 @@ class StaffController extends Controller
 
     public function proof(Request $request, PrivateDocument $preview, Payment $payment)
     {
-        abort_unless($request->user()->staff || $payment->membership->user_id === $request->user()->id, 404);
+        $member = $payment->membership()->firstOrFail();
+        abort_unless($request->user()->staff || $member->user_id === $request->user()->id, 404);
 
         return $preview->open($request, Storage::disk('local')->path($payment->proof), 'Bukti iuran',
             'bukti-iuran.'.pathinfo($payment->proof, PATHINFO_EXTENSION),
-            $request->user()->staff ? route('staff.show', $payment->membership) : route('anggota'));
+            $request->user()->staff ? route('staff.show', $member) : route('anggota'));
     }
 }
