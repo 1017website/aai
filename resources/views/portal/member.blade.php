@@ -15,7 +15,7 @@
                     <div class="info-row"><span>Tahap saat ini</span><strong>{{ config('aai.stages.'.$member->stage) }}</strong></div>
                     <div class="info-row"><span>Cabang</span><strong>{{ $member->city ?: 'Belum tercatat' }}</strong></div>
                     @if ($member->note)<p class="inline-note preserve-lines">{{ $member->note }}</p>@endif
-                    @if ($member->photo || ($member->legacy_id && $hasLegacyPhoto))
+                    @if ($hasProfilePhoto)
                         <a class="portal-photo-link" href="{{ route('member.file', [$member, 'photo', 'pratinjau' => 1]) }}"
                             data-document-preview aria-label="Lihat foto profil">
                             <img class="portal-photo" src="{{ route('member.file', [$member, 'photo']) }}" alt="Foto profil anggota" width="96" height="96">
@@ -25,11 +25,7 @@
                 @if ($member->editable())
                     <section class="panel">
                         <h2>Lengkapi profil</h2>
-                        @if ($member->legacy_id)
-                            <p class="intro">Unggah identitas, ijazah, dan dokumen sumpah untuk pengajuan kartu.</p>
-                        @else
-                            <p class="intro">Semua kolom wajib diisi. Berkas yang sudah tersimpan boleh digunakan kembali.</p>
-                        @endif
+                        <p class="intro">Semua kolom wajib diisi. Berkas yang sudah tersimpan boleh digunakan kembali.</p>
                         <form method="post" enctype="multipart/form-data" action="{{ route('member.profile') }}" class="stack" data-member-form>
                             @csrf
                             <div class="form-grid">
@@ -37,22 +33,28 @@
                                 <x-portal-date name="oath_on" label="Tanggal sumpah advokat"
                                     :max="today()->toDateString()" :value="old('oath_on', $member->oath_on?->toDateString())" required />
                                 <label class="field">Tempat pengambilan sumpah<input name="oath_location" maxlength="150" value="{{ old('oath_location', $member->oath_location) }}" required></label>
-                                <label class="field">Nama kantor{{ $member->legacy_id ? ' (opsional)' : '' }}<input name="office" maxlength="200" value="{{ old('office', $member->office) }}" @required(! $member->legacy_id)></label>
-                                @unless ($member->legacy_id)
-                                    <label class="field">Referensi anggota 1<input name="reference_one" maxlength="150" value="{{ old('reference_one', $member->reference_one) }}" required></label>
-                                    <label class="field">Referensi anggota 2<input name="reference_two" maxlength="150" value="{{ old('reference_two', $member->reference_two) }}" required></label>
-                                @endunless
-                                <x-portal-file name="photo" :label="$member->legacy_id ? 'Foto profil (opsional)' : 'Foto profil'"
-                                    :required="! $member->legacy_id && ! $member->photo"
+                                <label class="field">Nama kantor<input name="office" maxlength="200" value="{{ old('office', $member->office) }}" required></label>
+                                <label class="field">Referensi anggota 1<input name="reference_one" maxlength="150" value="{{ old('reference_one', $member->reference_one) }}" required></label>
+                                <label class="field">Referensi anggota 2<input name="reference_two" maxlength="150" value="{{ old('reference_two', $member->reference_two) }}" required></label>
+                                <x-portal-file name="photo" label="Foto profil"
+                                    :required="! $hasProfilePhoto"
                                     accept="image/jpeg,image/png,image/webp" formats="JPG, PNG, atau WebP · Maks. 4 MB" />
                                 @foreach (['identity' => 'Identitas', 'diploma' => 'Ijazah', 'oath_document' => 'Dokumen sumpah'] as $kind => $label)
                                     <div class="stack small-gap">
                                         <x-portal-file :name="$kind" :label="$label"
-                                            :required="! $member->legacy_id && ! $member->$kind"
+                                            :required="blank($member->$kind)"
                                             accept="application/pdf,image/jpeg,image/png" formats="PDF, JPG, atau PNG · Maks. 8 MB" />
                                         @if ($member->$kind)<a class="textlink" href="{{ route('member.file', [$member, $kind]) }}" data-document-preview>Lihat {{ strtolower($label) }}</a>@endif
                                     </div>
                                 @endforeach
+                                <div class="stack small-gap">
+                                    <x-portal-file name="bas_document" label="BAS (Berita Acara Sumpah)"
+                                        :required="blank($member->bas_document)"
+                                        accept="application/pdf,.pdf" formats="PDF · Maks. 8 MB" />
+                                    @if ($member->bas_document)
+                                        <a class="textlink" href="{{ route('member.file', [$member, 'bas_document']) }}" data-document-preview>Lihat BAS</a>
+                                    @endif
+                                </div>
                             </div>
                             <div class="actions"><button type="submit" class="btn btn-line">Simpan profil</button></div>
                         </form>

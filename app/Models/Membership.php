@@ -45,11 +45,12 @@ class Membership extends Model
         return $this->stage === 'verified' && (bool) $this->card_token;
     }
 
-    public function complete(): bool
+    public function complete(bool $hasProfilePhoto): bool
     {
-        return $this->city && $this->oath_on && $this->oath_location
-            && $this->identity && $this->diploma && $this->oath_document
-            && ($this->legacy_id || ($this->reference_one && $this->reference_two
-                && mb_strtolower($this->reference_one) !== mb_strtolower($this->reference_two)));
+        return $hasProfilePhoto && $this->oath_on && filled($this->city) && filled($this->oath_location)
+            && filled($this->office) && filled($this->identity) && filled($this->diploma)
+            && filled($this->oath_document) && filled($this->bas_document)
+            && filled($this->reference_one) && filled($this->reference_two)
+            && mb_strtolower($this->reference_one) !== mb_strtolower($this->reference_two);
     }
 }

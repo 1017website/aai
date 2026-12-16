@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Membership;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Query\Builder;
@@ -170,6 +171,17 @@ class LegacyAai
         return DB::table('ppa')
             ->select('ppa_id', 'ppa_title', 'ppa_year', 'ppa_city', 'ppa_university', 'ppa_time', 'ppa_description')
             ->orderByDesc('ppa_year')->orderByDesc('ppa_id')->get();
+    }
+
+    public function hasProfilePhoto(Membership $member): bool
+    {
+        if (filled($member->photo)) {
+            return true;
+        }
+
+        $path = $member->legacy_id ? $this->photo($member->legacy_id) : null;
+
+        return $path && in_array(mime_content_type($path), ['image/jpeg', 'image/png', 'image/webp'], true);
     }
 
     public function photo(int $id, ?string $name = null, bool $thumbnail = false): ?string

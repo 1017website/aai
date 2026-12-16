@@ -8,12 +8,12 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 2. Buat satu database MySQL atau MariaDB di hosting lalu isi DB_* di .env. Ekspor dan impor database aai_portal lengkap agar tabel portal, akun, pengaturan CMS, data anggota lama dan PPA ikut terbawa. Tabel warisan di dalamnya bernama aaion_all_fields, city_code, ppa, dan ppa_all_fields.
 3. Untuk pemasangan baru, buat APP_KEY dengan php artisan key:generate. Jalankan php artisan migrate untuk menerapkan migrasi yang belum berjalan. Pada database kosong, siapkan juga tabel warisan dari ekspor data sebelum memakai portal.
 4. Unggah folder arsip member ke storage/app/private/member dan pertahankan subfolder ID anggota. Variabel AAI_LEGACY_PHOTOS dapat dibiarkan kosong untuk menggunakan lokasi itu, atau diisi untuk menunjuk direktori privat lainnya. Unggahan portal disimpan di storage/app/private/members.
-5. Jalankan php artisan serve dan buka alamat yang ditampilkan. Sesuaikan APP_URL dengan alamat portal. Untuk menguji unggahan penuh, atur upload_max_filesize setidaknya 8M dan post_max_size setidaknya 32M pada PHP yang menjalankan web.
+5. Jalankan php artisan serve dan buka alamat yang ditampilkan. Sesuaikan APP_URL dengan alamat portal. Untuk menguji unggahan penuh, atur upload_max_filesize setidaknya 8M dan post_max_size setidaknya 40M pada PHP yang menjalankan web.
 6. Buat akun petugas pertama dengan php artisan aai:staff. Aplikasi meminta nama, email, dan kata sandi. Gunakan /portal untuk masuk.
 
 ## Alur operasional
 
-- Anggota baru mengonfirmasi email, menunggu peninjauan awal, melengkapi profil dan berkas, mengirim bukti iuran, lalu mengajukan kartu. Rujukan kota berasal dari city_code.
+- Anggota baru mengonfirmasi email, menunggu peninjauan awal, melengkapi profil dan berkas, mengirim bukti iuran, lalu mengajukan kartu. Semua kolom yang tampil pada tahap Lengkapi profil wajib diisi, termasuk BAS (Berita Acara Sumpah) dalam format PDF. Berkas yang sudah tersimpan dapat digunakan kembali. Rujukan kota berasal dari city_code.
 - Anggota lama meminta aktivasi dengan NIA. Tautan bertanda tangan dikirim ke email lama yang tercatat. Nomor yang ambigu dan data tanpa NIA atau email yang sesuai perlu diperiksa sekretariat. Profil peserta PPA tidak digunakan untuk membuat akun anggota.
 - Petugas mengelola persetujuan awal, permintaan revisi, pemeriksaan iuran, penerbitan kartu, dan publikasi. Petugas memasukkan NIA resmi dan tanggal berlaku saat menerbitkan kartu, serta tanggal berlaku baru saat menyetujui perpanjangan.
 - Untuk perpanjangan yang diproses di luar portal, buka Sekretariat → Anggota, pilih anggota terverifikasi, lalu isi **Perpanjang masa berlaku**. Hasil pemindaian QR memakai tanggal terbaru. Perubahan tanggal dan ID petugas dicatat di log aplikasi.

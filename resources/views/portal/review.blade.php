@@ -36,7 +36,8 @@
                 @endforeach
                 @if ($member->note)<p class="inline-note preserve-lines">{{ $member->note }}</p>@endif
                 <div class="actions">
-                    @foreach (['identity' => 'Identitas', 'diploma' => 'Ijazah', 'oath_document' => 'Dokumen sumpah', 'photo' => 'Foto profil'] as $kind => $label)
+                    @foreach (['identity' => 'Identitas', 'diploma' => 'Ijazah', 'oath_document' => 'Dokumen sumpah',
+                        'bas_document' => 'BAS (Berita Acara Sumpah)', 'photo' => 'Foto profil'] as $kind => $label)
                         @if ($member->$kind || ($kind === 'photo' && $hasLegacyPhoto))
                             <a class="btn btn-line small" href="{{ route('member.file', [$member, $kind, 'pratinjau' => $kind === 'photo' ? 1 : null]) }}" data-document-preview>{{ $label }}</a>
                         @endif

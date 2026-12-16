@@ -32,29 +32,30 @@ class MemberController extends Controller
             'cities' => $member->editable() ? $legacy->cityNames() : collect(),
             'payments' => $member->payments()->latest('id')->get(),
             'paymentInstructions' => $content->paymentInstructions(),
-            'hasLegacyPhoto' => ! $member->photo && $member->legacy_id && $legacy->photo($member->legacy_id),
+            'hasProfilePhoto' => $legacy->hasProfilePhoto($member),
         ]);
     }
 
     public function profile(Request $request, LegacyAai $legacy)
     {
         $member = $request->user()->membership()->firstOrFail();
-        $newApplicant = ! $member->legacy_id;
-        $requiredForNewMember = $newApplicant ? 'required' : 'nullable';
         $data = $request->validate([
             'city' => ['required', 'string', 'max:100'],
             'oath_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'oath_location' => ['required', 'string', 'max:150'],
-            'office' => [$requiredForNewMember, 'string', 'max:200'],
-            'reference_one' => [$requiredForNewMember, 'string', 'max:150'],
-            'reference_two' => [$requiredForNewMember, 'string', 'different:reference_one', 'max:150'],
-            'photo' => [$newApplicant && ! $member->photo ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'identity' => [$newApplicant && ! $member->identity ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
-            'diploma' => [$newApplicant && ! $member->diploma ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
-            'oath_document' => [$newApplicant && ! $member->oath_document ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'office' => ['required', 'string', 'max:200'],
+            'reference_one' => ['required', 'string', 'max:150'],
+            'reference_two' => ['required', 'string', 'different:reference_one', 'max:150'],
+            'photo' => [$legacy->hasProfilePhoto($member) ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'identity' => [blank($member->identity) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'diploma' => [blank($member->diploma) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'oath_document' => [blank($member->oath_document) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'bas_document' => [blank($member->bas_document) ? 'required' : 'nullable', 'file', 'mimes:pdf', 'max:8192'],
         ], [
             'required' => 'Kolom :attribute wajib diisi.',
             'reference_two.different' => 'Referensi anggota 2 harus berbeda dari referensi anggota 1.',
+            'bas_document.mimes' => 'BAS (Berita Acara Sumpah) harus berupa berkas PDF.',
+            'bas_document.max' => 'Ukuran BAS (Berita Acara Sumpah) maksimal 8 MB.',
         ], [
             'city' => 'kota atau kabupaten cabang',
             'oath_on' => 'tanggal sumpah advokat',
@@ -66,12 +67,13 @@ class MemberController extends Controller
             'identity' => 'identitas',
             'diploma' => 'ijazah',
             'oath_document' => 'dokumen sumpah',
+            'bas_document' => 'BAS (Berita Acara Sumpah)',
         ]);
         if (! $legacy->cityNames()->containsStrict($data['city'])) {
             throw ValidationException::withMessages(['city' => 'Pilih kota atau kabupaten dari daftar.']);
         }
 
-        $fileFields = ['photo', 'identity', 'diploma', 'oath_document'];
+        $fileFields = ['photo', 'identity', 'diploma', 'oath_document', 'bas_document'];
         $data = Arr::except($data, $fileFields);
         $this->withUploads($request, $fileFields, function (Membership $member, array $uploads) use ($data) {
             abort_unless($member->editable(), 409, 'Profil sedang ditinjau.');
@@ -103,15 +105,18 @@ class MemberController extends Controller
         return $this->memberFormSaved($request, 'Bukti pembayaran dikirim ke sekretariat.');
     }
 
-    public function submit(Request $request)
+    public function submit(Request $request, LegacyAai $legacy)
     {
-        DB::transaction(function () use ($request) {
+        DB::transaction(function () use ($request, $legacy) {
             $member = $request->user()->membership()->lockForUpdate()->firstOrFail();
             abort_unless($member->editable(), 409, 'Pengajuan sudah diproses.');
 
-            $missingNewMemberFields = ! $member->legacy_id && (blank($member->office) || blank($member->photo));
-            if ($missingNewMemberFields || ! $member->complete() || ! $member->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
-                throw ValidationException::withMessages(['profile' => 'Lengkapi profil, referensi yang diperlukan, dokumen wajib, dan bukti iuran.']);
+            if (blank($member->bas_document)) {
+                throw ValidationException::withMessages(['bas_document' => 'Unggah BAS (Berita Acara Sumpah) sebelum mengajukan verifikasi.']);
+            }
+
+            if (! $member->complete($legacy->hasProfilePhoto($member)) || ! $member->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
+                throw ValidationException::withMessages(['profile' => 'Lengkapi semua kolom profil dan kirim bukti iuran sebelum mengajukan verifikasi.']);
             }
 
             $member->update(['stage' => 'review', 'note' => null]);
@@ -143,7 +148,13 @@ class MemberController extends Controller
     public function file(Request $request, LegacyAai $legacy, PrivateDocument $preview, Membership $member, string $kind)
     {
         abort_unless($request->user()->staff || $member->user_id === $request->user()->id, 404);
-        abort_unless(in_array($kind, ['photo', 'identity', 'diploma', 'oath_document'], true), 404);
+        $labels = [
+            'identity' => 'Identitas',
+            'diploma' => 'Ijazah',
+            'oath_document' => 'Dokumen sumpah',
+            'bas_document' => 'BAS (Berita Acara Sumpah)',
+        ];
+        abort_unless($kind === 'photo' || isset($labels[$kind]), 404);
         $backUrl = $request->user()->staff ? route('staff.show', $member) : route('anggota');
 
         if ($kind === 'photo') {
@@ -157,7 +168,6 @@ class MemberController extends Controller
             return response()->file($path);
         }
 
-        $labels = ['identity' => 'Identitas', 'diploma' => 'Ijazah', 'oath_document' => 'Dokumen sumpah'];
         $path = $member->getAttribute($kind);
         abort_unless($path, 404);
 

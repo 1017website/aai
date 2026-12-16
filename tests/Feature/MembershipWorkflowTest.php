@@ -464,6 +464,7 @@ class MembershipWorkflowTest extends TestCase
         $applicant = User::factory()->create()->membership()->create([
             'stage' => 'review', 'city' => 'Bandung', 'oath_on' => today(), 'oath_location' => 'Bandung',
             'identity' => 'identitas.pdf', 'diploma' => 'ijazah.pdf', 'oath_document' => 'sumpah.pdf',
+            'office' => 'Kantor Uji', 'photo' => 'foto.png', 'bas_document' => 'bas.pdf',
             'reference_one' => 'Referensi 1', 'reference_two' => 'Referensi 2',
         ]);
         $applicant->payments()->create(['proof' => 'bukti.pdf', 'status' => 'paid']);
@@ -543,11 +544,14 @@ class MembershipWorkflowTest extends TestCase
 
         $this->actingAs($user->fresh())->get(route('anggota'))->assertOk()
             ->assertSee('Pilih berkas')->assertSee('Belum ada berkas')->assertSee('name="proof"', false)
-            ->assertSee('id="proof-formats"', false)->assertSee('aai/member-forms.js');
+            ->assertSee('id="proof-formats"', false)->assertSee('aai/member-forms.js')
+            ->assertSee('name="bas_document" accept="application/pdf,.pdf"', false)
+            ->assertSee('aria-describedby="bas_document-formats" required', false);
         $pdf = fn () => UploadedFile::fake()->createWithContent('berkas.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
         $headers = ['Accept' => 'application/json'];
         $this->post(route('member.profile'), [], $headers)->assertUnprocessable()->assertJsonValidationErrors([
             'city', 'oath_on', 'oath_location', 'office', 'reference_one', 'reference_two', 'photo', 'identity', 'diploma', 'oath_document',
+            'bas_document',
         ]);
         $profile = [
             'city' => 'Bandung', 'oath_on' => '2020-01-01', 'oath_location' => 'Bandung',
@@ -565,13 +569,31 @@ class MembershipWorkflowTest extends TestCase
         $photo = UploadedFile::fake()->createWithContent('foto.png', base64_decode(
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD3sAAAAASUVORK5CYII='
         ));
-        $this->post(route('member.profile'), $profile + [
+        $profileWithDocuments = $profile + [
             'identity' => $pdf(), 'diploma' => $pdf(), 'oath_document' => $pdf(), 'photo' => $photo,
-        ], $headers)->assertOk()->assertJsonPath('redirect', $redirect)->assertSessionHas('status', 'Profil telah disimpan.');
+        ];
+        $this->post(route('member.profile'), $profileWithDocuments, $headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('bas_document');
+        $renamedPhoto = new UploadedFile($photo->getPathname(), 'bas.pdf', 'application/pdf', UPLOAD_ERR_OK, true);
+        $this->post(route('member.profile'), $profileWithDocuments + [
+            'bas_document' => $renamedPhoto,
+        ], $headers)->assertUnprocessable()->assertJsonPath('errors.bas_document.0', 'BAS (Berita Acara Sumpah) harus berupa berkas PDF.');
+        $this->post(route('member.profile'), $profileWithDocuments + ['bas_document' => $pdf()->size(8193)], $headers)
+            ->assertUnprocessable()->assertJsonValidationErrors('bas_document');
+        $this->post(route('member.profile'), $profileWithDocuments + ['bas_document' => $pdf()], $headers)
+            ->assertOk()->assertJsonPath('redirect', $redirect)->assertSessionHas('status', 'Profil telah disimpan.');
+
+        $basPath = $member->fresh()->bas_document;
+        Storage::disk('local')->assertExists($basPath);
+        $basUrl = route('member.file', [$member, 'bas_document']);
         $this->post(route('member.profile'), $profile, $headers)->assertOk();
+        $this->assertSame($basPath, $member->fresh()->bas_document);
+        $this->get($basUrl.'?isi=1')->assertOk()->assertHeader('content-type', 'application/pdf');
+
         $photoUrl = route('member.file', [$member, 'photo']);
         $photoPreview = route('member.file', [$member, 'photo', 'pratinjau' => 1]);
-        $this->get(route('anggota'))->assertOk()->assertSee($photoPreview);
+        $this->get(route('anggota'))->assertOk()->assertSee($photoPreview)->assertSee($basUrl)
+            ->assertDontSee('aria-describedby="bas_document-formats" required', false);
         $this->get($photoUrl)->assertOk()->assertHeader('content-type', 'image/png');
         $this->get($photoPreview)->assertOk()->assertSee('Kembali ke detail');
         $this->getJson($photoPreview)->assertOk()->assertJsonPath('isPdf', false)
@@ -585,7 +607,9 @@ class MembershipWorkflowTest extends TestCase
         $identity = route('member.file', [$member, 'identity']);
         $this->get($identity)->assertOk()->assertSee('Pratinjau berkas');
         $this->get($identity.'?isi=1')->assertOk()->assertHeader('content-type', 'application/pdf');
-        $member->refresh()->update(['office' => null]);
+        $member->refresh()->update(['bas_document' => null]);
+        $this->post(route('member.submit'), [], $headers)->assertUnprocessable()->assertJsonValidationErrors('bas_document');
+        $member->update(['bas_document' => $basPath, 'office' => null]);
         $this->post(route('member.submit'), [], $headers)->assertUnprocessable()->assertJsonValidationErrors('profile');
         $this->post(route('member.profile'), $profile, $headers)->assertOk();
         $this->post(route('member.submit'))->assertSessionHasNoErrors();
@@ -596,7 +620,9 @@ class MembershipWorkflowTest extends TestCase
         $this->actingAs($other)->get(route('payment.proof', $payment))->assertNotFound();
         $this->get(route('member.file', [$member, 'identity']))->assertNotFound();
         $this->getJson($photoPreview)->assertNotFound();
-        $this->actingAs($staff)->get(route('staff.show', $member))->assertOk()->assertSee('Bukti iuran');
+        $this->get($basUrl)->assertNotFound();
+        $this->actingAs($staff)->get(route('staff.show', $member))->assertOk()->assertSee('Bukti iuran')->assertSee($basUrl);
+        $this->getJson($basUrl)->assertOk()->assertJsonPath('isPdf', true);
         $this->get(route('staff.dues'))->assertOk()->assertSee('Anggota Uji Alur')->assertSee('Lihat bukti');
         $this->getJson(route('payment.proof', $payment))->assertOk()->assertJsonPath('isPdf', true)
             ->assertJsonPath('previewUrl', route('payment.proof', $payment).'?isi=1')->assertHeader('cache-control', 'no-store, private');
@@ -718,6 +744,56 @@ class MembershipWorkflowTest extends TestCase
         $archiveCard = route('member.card', ['member' => $user->membership, 'dari' => 'arsip']);
         $this->actingAs(User::factory()->create(['staff' => true]))->get($archiveUrl)->assertOk()->assertSee($archiveCard);
         $this->get($archiveCard)->assertOk()->assertSee('Cetak kartu')->assertSee($archiveUrl);
+    }
+
+    public function test_legacy_members_completing_their_profile_must_fill_all_fields_and_can_reuse_an_archived_photo(): void
+    {
+        $legacyId = DB::table('aaion_all_fields')->insertGetId(['account_status' => 'approved']);
+        $user = User::factory()->create();
+        $member = $user->membership()->create(['legacy_id' => $legacyId, 'stage' => 'profile']);
+        $headers = ['Accept' => 'application/json'];
+
+        $this->actingAs($user)->get(route('anggota'))->assertOk()
+            ->assertSee('Semua kolom wajib diisi.')
+            ->assertSee('name="office" maxlength="200" value="" required', false)
+            ->assertSee('name="reference_one" maxlength="150" value="" required', false)
+            ->assertSee('name="reference_two" maxlength="150" value="" required', false)
+            ->assertSee('aria-describedby="photo-formats" required', false)
+            ->assertSee('aria-describedby="bas_document-formats" required', false);
+        $this->post(route('member.profile'), [], $headers)->assertUnprocessable()->assertJsonValidationErrors([
+            'city', 'oath_on', 'oath_location', 'office', 'reference_one', 'reference_two',
+            'photo', 'identity', 'diploma', 'oath_document', 'bas_document',
+        ]);
+
+        $disk = Storage::disk('local');
+        config(['aai.legacy_photos' => $disk->path('arsip')]);
+        $disk->putFileAs('arsip/'.$legacyId, UploadedFile::fake()->image('profile_photo.png'), 'profile_photo.png');
+        DB::table('aaion_all_fields')->where('ID', $legacyId)->update(['profile_photo' => 'profile_photo.png']);
+        $this->get(route('anggota'))->assertOk()
+            ->assertDontSee('aria-describedby="photo-formats" required', false);
+
+        $profile = [
+            'city' => 'Bandung', 'oath_on' => '2020-01-01', 'oath_location' => 'Bandung',
+            'office' => 'Kantor Uji', 'reference_one' => 'Referensi Satu', 'reference_two' => 'Referensi Dua',
+        ];
+        $pdf = fn () => UploadedFile::fake()->createWithContent('berkas.pdf', "%PDF-1.4\n%%EOF\n");
+        $this->post(route('member.profile'), $profile + [
+            'identity' => $pdf(), 'diploma' => $pdf(), 'oath_document' => $pdf(), 'bas_document' => $pdf(),
+        ], $headers)->assertOk();
+        $this->assertNull($member->fresh()->photo);
+        $member->payments()->create(['proof' => 'bukti.pdf', 'status' => 'paid']);
+        $member->refresh()->update(['reference_one' => null]);
+        $this->post(route('member.submit'), [], $headers)->assertUnprocessable()->assertJsonValidationErrors('profile');
+
+        $this->post(route('member.profile'), $profile, $headers)->assertOk();
+        $this->post(route('member.submit'), [], $headers)->assertOk();
+        $this->assertSame('review', $member->fresh()->stage);
+
+        $this->actingAs(User::factory()->create(['staff' => true]))
+            ->post(route('staff.update', $member), [
+                'decision' => 'issue', 'nia' => '010000012345', 'expires_on' => today()->addYear()->toDateString(),
+            ])->assertSessionHasNoErrors();
+        $this->assertSame('verified', $member->fresh()->stage);
     }
 
     public function test_only_staff_can_add_or_replace_an_unlinked_members_activation_email(): void

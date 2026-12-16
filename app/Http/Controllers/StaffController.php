@@ -117,7 +117,7 @@ class StaffController extends Controller
 
             $changes = ['stage' => $next, 'note' => $data['note'] ?? null];
             if ($decision === 'issue') {
-                if (! $member->complete() || ! $member->payments()->where('status', 'paid')->exists()) {
+                if (! $member->complete($legacy->hasProfilePhoto($member)) || ! $member->payments()->where('status', 'paid')->exists()) {
                     throw ValidationException::withMessages(['decision' => 'Profil harus lengkap dan iuran sudah dikonfirmasi.']);
                 }
 
