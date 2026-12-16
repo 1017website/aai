@@ -28,11 +28,13 @@
         const month = dialog.querySelector('[data-date-month]');
         const year = dialog.querySelector('[data-date-year]');
         const days = dialog.querySelector('[data-date-days]');
+        const hint = dialog.querySelector('[data-date-hint]');
         const min = new Date(input.min || '0001-01-01');
         const max = new Date(input.max || '9999-12-31');
         const now = new Date();
         const today = dateAt(now.getFullYear(), now.getMonth(), now.getDate());
         let current;
+        let draftDate;
 
         for (let index = 0; index < 12; index++) {
             month.add(new Option(monthName.format(dateAt(2000, index)), String(index)));
@@ -53,7 +55,7 @@
             const first = dateAt(y, m);
             const start = (first.getUTCDay() + 6) % 7;
             const total = dateAt(y, m + 1, 0).getUTCDate();
-            const selected = new Date(input.value).getTime();
+            const selected = draftDate?.getTime();
             const rows = document.createDocumentFragment();
             const monthCount = Math.ceil((start + total) / 7);
 
@@ -65,6 +67,10 @@
             }
             previous.disabled = first <= min;
             next.disabled = dateAt(y, m + 1) > max;
+            hint.hidden = Boolean(draftDate);
+            hint.textContent = input.value
+                ? 'Hari sebelumnya tidak tersedia. Pilih hari untuk menyimpan perubahan.'
+                : 'Pilih angka hari untuk menetapkan tanggal.';
 
             for (let week = 0; week < monthCount; week++) {
                 const row = document.createElement('tr');
@@ -91,29 +97,60 @@
             if (focusDay) days.querySelector('[tabindex="0"]')?.focus();
         }
 
+        function changeMonthOrYear(y, m) {
+            if (input.value) {
+                const date = dateAt(y, m, new Date(input.value).getUTCDate());
+                draftDate = date.getUTCMonth() === m && date >= min && date <= max ? date : null;
+            }
+
+            const months = (y - current.getUTCFullYear()) * 12 + m - current.getUTCMonth();
+            showMonth(moveMonth(current, months));
+        }
+
         function changeYear() {
             const entered = Number(year.value);
             if (!/^\d{1,4}$/.test(year.value) || entered < 1) {
                 year.value = String(current.getUTCFullYear());
                 return;
             }
-            showMonth(moveMonth(current, (entered - current.getUTCFullYear()) * 12));
+            if (entered !== current.getUTCFullYear()) {
+                changeMonthOrYear(entered, current.getUTCMonth());
+            }
+        }
+
+        function saveDate(date) {
+            if (input.value !== date) {
+                input.value = date;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            dialog.close();
         }
 
         trigger.addEventListener('click', () => {
+            draftDate = input.value ? new Date(input.value) : null;
             dialog.showModal();
-            showMonth(input.value ? new Date(input.value) : today, true);
+            showMonth(draftDate ?? current ?? today, true);
         });
-        close.addEventListener('click', () => dialog.close());
+        close.addEventListener('pointerdown', event => {
+            // Keep the calendar from moving if blurring the year field redraws it during the tap.
+            if (document.activeElement === year) event.preventDefault();
+        });
+        close.addEventListener('click', () => {
+            changeYear();
+            if (draftDate) {
+                saveDate(draftDate.toISOString().slice(0, 10));
+            } else {
+                dialog.close();
+            }
+        });
         dialog.querySelector('[data-date-clear]')?.addEventListener('click', () => {
-            input.value = '';
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            dialog.close();
+            current = undefined;
+            saveDate('');
         });
         dialog.addEventListener('close', () => trigger.focus());
         previous.addEventListener('click', () => showMonth(moveMonth(current, -1)));
         next.addEventListener('click', () => showMonth(moveMonth(current, 1)));
-        month.addEventListener('change', () => showMonth(moveMonth(current, Number(month.value) - current.getUTCMonth())));
+        month.addEventListener('change', () => changeMonthOrYear(current.getUTCFullYear(), Number(month.value)));
         year.addEventListener('change', changeYear);
         year.addEventListener('keydown', event => {
             if (event.key !== 'Enter') return;
@@ -126,9 +163,7 @@
             const choice = event.target.closest('button[data-day]');
             if (!choice || choice.disabled) return;
 
-            input.value = choice.dataset.day;
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            dialog.close();
+            saveDate(choice.dataset.day);
         });
         days.addEventListener('keydown', event => {
             const button = event.target.closest('button[data-day]');
@@ -155,7 +190,10 @@
             trigger.setAttribute('aria-invalid', 'true');
             trigger.focus();
         });
-        input.form.addEventListener('reset', () => requestAnimationFrame(showValue));
+        input.form.addEventListener('reset', () => {
+            current = undefined;
+            requestAnimationFrame(showValue);
+        });
         showValue();
         input.hidden = true;
         trigger.hidden = false;

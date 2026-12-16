@@ -27,6 +27,7 @@
             <thead><tr><th scope="col">Sen</th><th scope="col">Sel</th><th scope="col">Rab</th><th scope="col">Kam</th><th scope="col">Jum</th><th scope="col">Sab</th><th scope="col">Min</th></tr></thead>
             <tbody data-date-days></tbody>
         </table>
+        <p class="intro" data-date-hint hidden></p>
         @unless ($required)
             <button type="button" class="btn btn-line small" data-date-clear>Kosongkan tanggal</button>
         @endunless
@@ -34,5 +35,5 @@
 </div>
 
 @pushOnce('scripts', 'portal-calendar')
-    <script defer src="{{ asset('aai/portal-calendar.js') }}"></script>
+    <script defer src="{{ asset('aai/portal-calendar.js') }}?v={{ filemtime(public_path('aai/portal-calendar.js')) }}"></script>
 @endPushOnce
