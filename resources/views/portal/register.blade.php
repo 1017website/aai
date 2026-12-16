@@ -5,6 +5,7 @@
 <section class="content-section shell split">
     <div class="form-card">
         <h2>Data pendaftaran</h2>
+        <p class="intro">Semua kolom wajib diisi.</p>
         @include('partials.feedback')
         <form class="stack" method="post" action="{{ route('register.store') }}">
             @csrf

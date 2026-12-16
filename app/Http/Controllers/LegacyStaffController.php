@@ -4,13 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\MemberListRequest;
 use App\Models\Membership;
+use App\Models\User;
 use App\Services\LegacyAai;
+use App\Services\LegacyActivation;
 use App\Services\LegacyMemberArchive;
 use App\Services\PrivateDocument;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class LegacyStaffController extends Controller
 {
@@ -128,12 +132,13 @@ class LegacyStaffController extends Controller
         ];
     }
 
-    public function show(MemberListRequest $request, LegacyAai $legacy, LegacyMemberArchive $archive, int $legacyId)
+    public function show(MemberListRequest $request, LegacyAai $legacy, LegacyMemberArchive $archive, LegacyActivation $activation, int $legacyId)
     {
         $record = $legacy->members()->where('ID', $legacyId)->first();
         abort_unless($record, 404);
         $filters = $request->validated();
-        $account = Membership::where('legacy_id', $legacyId)->first();
+        $linkedMembership = Membership::withTrashed()->where('legacy_id', $legacyId)->first();
+        $account = $linkedMembership?->trashed() ? null : $linkedMembership;
         $canRenew = $account ? $account->stage === 'verified' : $legacy->verified($record);
         $sections = $archive->sections($record, $legacy);
         if ($canRenew) {
@@ -147,10 +152,86 @@ class LegacyStaffController extends Controller
             'documents' => $archive->documents($record, $legacy),
             'hasPhoto' => $record->profile_photo && $legacy->photo($legacyId, $record->profile_photo),
             'account' => $account,
+            'canUpdateActivationEmail' => ! $linkedMembership && $legacy->canActivate($record),
+            'activationEmail' => $activation->email($record),
             'canRenew' => $canRenew,
             'currentExpiry' => $account ? $account->expires_on : $legacy->expiry($record),
             'filters' => $filters,
         ]);
+    }
+
+    public function updateActivationEmail(MemberListRequest $request, LegacyAai $legacy, int $legacyId)
+    {
+        $email = mb_strtolower($request->validate([
+            'email' => ['bail', 'required', 'email', 'max:100'],
+        ], [
+            'email.required' => 'Isi email aktivasi anggota.',
+            'email.email' => 'Masukkan alamat email yang valid.',
+            'email.max' => 'Email aktivasi maksimal 100 karakter.',
+        ])['email']);
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw ValidationException::withMessages(['email' => 'Masukkan alamat email yang valid untuk aktivasi.']);
+        }
+
+        $changed = $legacy->withEmailLock($email, fn () => DB::transaction(function () use ($legacy, $legacyId, $email) {
+            $record = $legacy->lockMember($legacyId);
+            abort_unless($record, 404);
+
+            if (! $legacy->canActivate($record) || Membership::withTrashed()->where('legacy_id', $legacyId)->exists()) {
+                throw ValidationException::withMessages(['email' => 'Email aktivasi hanya dapat diubah untuk arsip yang dapat diaktivasi dan belum terhubung ke akun portal.']);
+            }
+            if (User::withTrashed()->whereRaw('LOWER(email) = ?', [$email])->exists()
+                || $legacy->members()->where('ID', '<>', $legacyId)->whereRaw('LOWER(TRIM(user_email)) = ?', [$email])->exists()) {
+                throw ValidationException::withMessages(['email' => 'Email sudah digunakan. Gunakan alamat email lain milik anggota.']);
+            }
+
+            if ($record->user_email === $email) {
+                return false;
+            }
+
+            $legacy->members()->where('ID', $legacyId)->update(['user_email' => $email]);
+
+            return true;
+        }));
+
+        if ($changed) {
+            Log::info('Sekretariat memperbarui email aktivasi anggota lama.', [
+                'legacy_id' => $legacyId,
+                'staff_id' => $request->user()->id,
+            ]);
+        }
+
+        return to_route('staff.members.legacy.show', ['legacyId' => $legacyId] + $request->validated())
+            ->with('status', 'Email aktivasi disimpan. Klik Kirim tautan aktivasi untuk mengirim email kepada anggota.');
+    }
+
+    public function sendActivation(MemberListRequest $request, LegacyAai $legacy, LegacyActivation $activation, int $legacyId)
+    {
+        $record = $legacy->members()->where('ID', $legacyId)->first();
+        abort_unless($record, 404);
+
+        $email = $activation->email($record);
+        if (! $email) {
+            throw ValidationException::withMessages(['activation' => 'Simpan alamat email yang valid sebelum mengirim tautan.']);
+        }
+        if ($request->input('activation_email') !== $email) {
+            throw ValidationException::withMessages(['activation' => 'Alamat email tercatat telah berubah. Periksa alamat tujuan sebelum mengirim.']);
+        }
+        if (! $legacy->canActivate($record) || ! $legacy->number($record)) {
+            throw ValidationException::withMessages(['activation' => 'Periksa status arsip dan pastikan anggota memiliki NIA yang tercatat unik.']);
+        }
+        if ($legacy->members()->where('ID', '<>', $legacyId)->whereRaw('LOWER(TRIM(user_email)) = ?', [$email])->exists()) {
+            throw ValidationException::withMessages(['activation' => 'Alamat ini tercatat pada arsip lain. Simpan alamat pribadi anggota sebelum mengirim.']);
+        }
+
+        $activation->send($record);
+        Log::info('Sekretariat mengirim tautan aktivasi anggota lama.', [
+            'legacy_id' => $legacyId,
+            'staff_id' => $request->user()->id,
+        ]);
+
+        return to_route('staff.members.legacy.show', ['legacyId' => $legacyId] + $request->validated())
+            ->with('status', 'Tautan aktivasi telah dikirim ke '.$email.'. Tautan berlaku selama 30 menit.');
     }
 
     public function photo(Request $request, LegacyAai $legacy, int $legacyId)

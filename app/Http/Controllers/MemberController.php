@@ -38,19 +38,34 @@ class MemberController extends Controller
 
     public function profile(Request $request, LegacyAai $legacy)
     {
+        $member = $request->user()->membership()->firstOrFail();
+        $newApplicant = ! $member->legacy_id;
+        $requiredForNewMember = $newApplicant ? 'required' : 'nullable';
         $data = $request->validate([
             'city' => ['required', 'string', 'max:100'],
             'oath_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'oath_location' => ['required', 'string', 'max:150'],
-            'office' => ['nullable', 'string', 'max:200'],
-            'reference_one' => ['nullable', 'string', 'max:150'],
-            'reference_two' => ['nullable', 'string', 'different:reference_one', 'max:150'],
-            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'identity' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
-            'diploma' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
-            'oath_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'office' => [$requiredForNewMember, 'string', 'max:200'],
+            'reference_one' => [$requiredForNewMember, 'string', 'max:150'],
+            'reference_two' => [$requiredForNewMember, 'string', 'different:reference_one', 'max:150'],
+            'photo' => [$newApplicant && ! $member->photo ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'identity' => [$newApplicant && ! $member->identity ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'diploma' => [$newApplicant && ! $member->diploma ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'oath_document' => [$newApplicant && ! $member->oath_document ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
         ], [
+            'required' => 'Kolom :attribute wajib diisi.',
             'reference_two.different' => 'Referensi anggota 2 harus berbeda dari referensi anggota 1.',
+        ], [
+            'city' => 'kota atau kabupaten cabang',
+            'oath_on' => 'tanggal sumpah advokat',
+            'oath_location' => 'tempat pengambilan sumpah',
+            'office' => 'nama kantor',
+            'reference_one' => 'referensi anggota 1',
+            'reference_two' => 'referensi anggota 2',
+            'photo' => 'foto profil',
+            'identity' => 'identitas',
+            'diploma' => 'ijazah',
+            'oath_document' => 'dokumen sumpah',
         ]);
         if (! $legacy->cityNames()->containsStrict($data['city'])) {
             throw ValidationException::withMessages(['city' => 'Pilih kota atau kabupaten dari daftar.']);
@@ -94,7 +109,8 @@ class MemberController extends Controller
             $member = $request->user()->membership()->lockForUpdate()->firstOrFail();
             abort_unless($member->editable(), 409, 'Pengajuan sudah diproses.');
 
-            if (! $member->complete() || ! $member->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
+            $missingNewMemberFields = ! $member->legacy_id && (blank($member->office) || blank($member->photo));
+            if ($missingNewMemberFields || ! $member->complete() || ! $member->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
                 throw ValidationException::withMessages(['profile' => 'Lengkapi profil, referensi yang diperlukan, dokumen wajib, dan bukti iuran.']);
             }
 

@@ -45,6 +45,26 @@
             </section>
         </aside>
         <div class="stack legacy-fields">
+            @if ($canUpdateActivationEmail)
+                <section class="panel stack">
+                    <h2>Email aktivasi</h2>
+                    <p class="intro">Cocokkan identitas dan NIA, lalu isi alamat email yang bisa diakses oleh anggota.</p>
+                    <form class="stack" method="post" action="{{ route('staff.members.legacy.email', ['legacyId' => $record->ID] + $filters) }}">
+                        @csrf
+                        @method('PUT')
+                        <label class="field">Email anggota<input name="email" type="email" maxlength="100" value="{{ old('email', trim((string) $record->user_email)) }}" required></label>
+                        <div class="actions"><button type="submit" class="btn btn-dark">Simpan email aktivasi</button></div>
+                    </form>
+                    @if ($activationEmail)
+                        <form class="stack" method="post" action="{{ route('staff.members.legacy.activation', ['legacyId' => $record->ID] + $filters) }}">
+                            @csrf
+                            <input type="hidden" name="activation_email" value="{{ $activationEmail }}">
+                            <p class="intro">Tautan dikirim ke email tersimpan <strong>{{ $activationEmail }}</strong>.</p>
+                            <div class="actions"><button type="submit" class="btn btn-dark">Kirim tautan aktivasi</button></div>
+                        </form>
+                    @endif
+                </section>
+            @endif
             @if ($canRenew)
                 @include('partials.staff-renewal', [
                     'renewalUrl' => route('staff.members.legacy.renew', ['legacyId' => $record->ID] + $filters),

@@ -25,7 +25,11 @@
                 @if ($member->editable())
                     <section class="panel">
                         <h2>Lengkapi profil</h2>
-                        <p class="intro">Unggah identitas, ijazah, dan dokumen sumpah untuk pengajuan kartu.</p>
+                        @if ($member->legacy_id)
+                            <p class="intro">Unggah identitas, ijazah, dan dokumen sumpah untuk pengajuan kartu.</p>
+                        @else
+                            <p class="intro">Semua kolom wajib diisi. Berkas yang sudah tersimpan boleh digunakan kembali.</p>
+                        @endif
                         <form method="post" enctype="multipart/form-data" action="{{ route('member.profile') }}" class="stack" data-member-form>
                             @csrf
                             <div class="form-grid">
@@ -33,16 +37,18 @@
                                 <x-portal-date name="oath_on" label="Tanggal sumpah advokat"
                                     :max="today()->toDateString()" :value="old('oath_on', $member->oath_on?->toDateString())" required />
                                 <label class="field">Tempat pengambilan sumpah<input name="oath_location" maxlength="150" value="{{ old('oath_location', $member->oath_location) }}" required></label>
-                                <label class="field">Nama kantor (opsional)<input name="office" maxlength="200" value="{{ old('office', $member->office) }}"></label>
+                                <label class="field">Nama kantor{{ $member->legacy_id ? ' (opsional)' : '' }}<input name="office" maxlength="200" value="{{ old('office', $member->office) }}" @required(! $member->legacy_id)></label>
                                 @unless ($member->legacy_id)
-                                    <label class="field">Referensi anggota 1<input name="reference_one" maxlength="150" value="{{ old('reference_one', $member->reference_one) }}"></label>
-                                    <label class="field">Referensi anggota 2<input name="reference_two" maxlength="150" value="{{ old('reference_two', $member->reference_two) }}"></label>
+                                    <label class="field">Referensi anggota 1<input name="reference_one" maxlength="150" value="{{ old('reference_one', $member->reference_one) }}" required></label>
+                                    <label class="field">Referensi anggota 2<input name="reference_two" maxlength="150" value="{{ old('reference_two', $member->reference_two) }}" required></label>
                                 @endunless
-                                <x-portal-file name="photo" label="Foto profil (opsional)"
+                                <x-portal-file name="photo" :label="$member->legacy_id ? 'Foto profil (opsional)' : 'Foto profil'"
+                                    :required="! $member->legacy_id && ! $member->photo"
                                     accept="image/jpeg,image/png,image/webp" formats="JPG, PNG, atau WebP · Maks. 4 MB" />
                                 @foreach (['identity' => 'Identitas', 'diploma' => 'Ijazah', 'oath_document' => 'Dokumen sumpah'] as $kind => $label)
                                     <div class="stack small-gap">
                                         <x-portal-file :name="$kind" :label="$label"
+                                            :required="! $member->legacy_id && ! $member->$kind"
                                             accept="application/pdf,image/jpeg,image/png" formats="PDF, JPG, atau PNG · Maks. 8 MB" />
                                         @if ($member->$kind)<a class="textlink" href="{{ route('member.file', [$member, $kind]) }}" data-document-preview>Lihat {{ strtolower($label) }}</a>@endif
                                     </div>

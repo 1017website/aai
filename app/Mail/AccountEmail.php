@@ -25,7 +25,7 @@ class AccountEmail extends Mailable
             'Aktifkan akun',
             $url,
             30,
-            'Jika Anda tidak meminta aktivasi akun, abaikan pesan ini.',
+            'Jika Anda tidak mengenali permintaan aktivasi ini, abaikan pesan ini.',
         );
     }
 

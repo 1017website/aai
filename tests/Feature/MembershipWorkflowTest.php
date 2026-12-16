@@ -7,9 +7,11 @@ use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -508,6 +510,10 @@ class MembershipWorkflowTest extends TestCase
             ->assertSee('name="city" required', false)->assertSee('aai/searchable-select.js')
             ->assertSee('type="date" name="oath_on"', false)->assertSee('aai/portal-calendar.js')
             ->assertSee('Bulan sebelumnya');
+        $this->postJson(route('register.store'))->assertUnprocessable()->assertJsonValidationErrors([
+            'name', 'email', 'city', 'oath_on', 'oath_location', 'password', 'password_confirmation',
+        ]);
+        $this->assertDatabaseCount('users', 0);
         $this->post(route('register.store'), [
             'name' => 'Anggota Uji Alur', 'email' => 'anggota@example.test', 'city' => 'Bandung',
             'oath_on' => '2020-01-01', 'oath_location' => 'Bandung',
@@ -540,8 +546,12 @@ class MembershipWorkflowTest extends TestCase
             ->assertSee('id="proof-formats"', false)->assertSee('aai/member-forms.js');
         $pdf = fn () => UploadedFile::fake()->createWithContent('berkas.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
         $headers = ['Accept' => 'application/json'];
+        $this->post(route('member.profile'), [], $headers)->assertUnprocessable()->assertJsonValidationErrors([
+            'city', 'oath_on', 'oath_location', 'office', 'reference_one', 'reference_two', 'photo', 'identity', 'diploma', 'oath_document',
+        ]);
         $profile = [
             'city' => 'Bandung', 'oath_on' => '2020-01-01', 'oath_location' => 'Bandung',
+            'office' => 'Kantor Advokat Uji',
             'reference_one' => 'Referensi Satu', 'reference_two' => 'Referensi Dua',
         ];
         $this->post(route('member.profile'), array_replace($profile, [
@@ -558,6 +568,7 @@ class MembershipWorkflowTest extends TestCase
         $this->post(route('member.profile'), $profile + [
             'identity' => $pdf(), 'diploma' => $pdf(), 'oath_document' => $pdf(), 'photo' => $photo,
         ], $headers)->assertOk()->assertJsonPath('redirect', $redirect)->assertSessionHas('status', 'Profil telah disimpan.');
+        $this->post(route('member.profile'), $profile, $headers)->assertOk();
         $photoUrl = route('member.file', [$member, 'photo']);
         $photoPreview = route('member.file', [$member, 'photo', 'pratinjau' => 1]);
         $this->get(route('anggota'))->assertOk()->assertSee($photoPreview);
@@ -574,6 +585,9 @@ class MembershipWorkflowTest extends TestCase
         $identity = route('member.file', [$member, 'identity']);
         $this->get($identity)->assertOk()->assertSee('Pratinjau berkas');
         $this->get($identity.'?isi=1')->assertOk()->assertHeader('content-type', 'application/pdf');
+        $member->refresh()->update(['office' => null]);
+        $this->post(route('member.submit'), [], $headers)->assertUnprocessable()->assertJsonValidationErrors('profile');
+        $this->post(route('member.profile'), $profile, $headers)->assertOk();
         $this->post(route('member.submit'))->assertSessionHasNoErrors();
         $this->assertSame('review', $member->fresh()->stage);
 
@@ -704,6 +718,84 @@ class MembershipWorkflowTest extends TestCase
         $archiveCard = route('member.card', ['member' => $user->membership, 'dari' => 'arsip']);
         $this->actingAs(User::factory()->create(['staff' => true]))->get($archiveUrl)->assertOk()->assertSee($archiveCard);
         $this->get($archiveCard)->assertOk()->assertSee('Cetak kartu')->assertSee($archiveUrl);
+    }
+
+    public function test_only_staff_can_add_or_replace_an_unlinked_members_activation_email(): void
+    {
+        config(['mail.default' => 'array']);
+        $record = DB::table('aaion_all_fields')->insertGetId([
+            'display_name' => 'Anggota Tanpa Email', 'user_member_id' => '00081245',
+            'account_status' => 'approved', '_um_verified' => 'verified',
+        ]);
+        DB::table('aaion_all_fields')->insert(['user_email' => '  ARSIP@example.test  ']);
+        $portal = User::factory()->create(['email' => 'portal@example.test']);
+        $staff = User::factory()->create(['staff' => true]);
+        $detail = route('staff.members.legacy.show', ['legacyId' => $record, 'q' => '00081245']);
+        $update = route('staff.members.legacy.email', ['legacyId' => $record, 'q' => '00081245']);
+        $send = route('staff.members.legacy.activation', ['legacyId' => $record, 'q' => '00081245']);
+        $transport = app('mailer')->getSymfonyTransport();
+        $this->post(route('activation.send'), ['nia' => '00081245'])->assertRedirect();
+        $this->assertCount(0, $transport->messages());
+        $this->put($update, ['email' => 'pertama@example.test'])->assertRedirect(route('login'));
+        $this->post($send, ['activation_email' => 'pertama@example.test'])->assertRedirect(route('login'));
+        $this->actingAs($portal)->put($update, ['email' => 'pertama@example.test'])->assertForbidden();
+        $this->post($send, ['activation_email' => 'pertama@example.test'])->assertForbidden();
+
+        $this->actingAs($staff)->get($detail)->assertOk()->assertSee('Simpan email aktivasi')->assertDontSee($send);
+        $this->from($detail)->post($send)->assertSessionHasErrors('activation');
+        foreach (['', 'bukan-email', 'arsip@example.test', 'PORTAL@example.test'] as $email) {
+            $this->from($detail)->put($update, ['email' => $email])->assertSessionHasErrors('email');
+        }
+        $this->assertDatabaseHas('aaion_all_fields', ['ID' => $record, 'user_email' => null]);
+        $this->put($update, ['email' => '  PERTAMA@example.test  '])->assertSessionHasNoErrors()->assertRedirect($detail);
+        $this->assertDatabaseHas('aaion_all_fields', ['ID' => $record, 'user_email' => 'pertama@example.test']);
+        $this->assertCount(0, $transport->messages());
+        $this->post(route('logout'));
+
+        $this->post(route('activation.send'), ['nia' => '00081245'])->assertRedirect();
+        $previousMessage = $transport->messages()->sole()->getOriginalMessage();
+        $this->assertSame('pertama@example.test', $previousMessage->getTo()[0]->getAddress());
+        preg_match('~https?://\S+~', $previousMessage->getTextBody(), $previousLink);
+
+        $this->actingAs($staff)->put($update, ['email' => 'baru@example.test'])->assertSessionHasNoErrors();
+        $this->get($detail)->assertOk()->assertSee($send)->assertSee('Kirim tautan aktivasi');
+        $this->from($detail)->post($send, ['activation_email' => 'pertama@example.test'])->assertSessionHasErrors('activation');
+        $this->assertCount(1, $transport->messages());
+
+        $deliver = false;
+        Event::listen(MessageSending::class, function () use (&$deliver) {
+            return $deliver ? null : false;
+        });
+        $this->post($send, ['activation_email' => 'baru@example.test'])->assertSessionHasErrors([
+            'activation' => 'Email belum terkirim. Silakan coba lagi.',
+        ]);
+        $this->assertCount(1, $transport->messages());
+        $deliver = true;
+
+        $this->post($send, ['activation_email' => 'baru@example.test'])->assertSessionHasNoErrors()->assertRedirect($detail)
+            ->assertSessionHas('status', 'Tautan aktivasi telah dikirim ke baru@example.test. Tautan berlaku selama 30 menit.');
+        $this->post($send, ['activation_email' => 'baru@example.test'])->assertSessionHasErrors([
+            'activation' => 'Tautan baru saja diminta. Tunggu hingga 5 menit sebelum mengirim ulang.',
+        ]);
+        $this->post(route('logout'));
+        $credentials = ['password' => 'legacy-password', 'password_confirmation' => 'legacy-password'];
+        $this->post($previousLink[0], $credentials)->assertForbidden();
+        $this->post(route('activation.send'), ['nia' => '00081245'])->assertRedirect();
+        $this->assertCount(2, $transport->messages());
+        $message = $transport->messages()->last()->getOriginalMessage();
+        $this->assertSame('baru@example.test', $message->getTo()[0]->getAddress());
+        preg_match('~https?://\S+~', $message->getTextBody(), $link);
+        $this->post($link[0], $credentials)->assertRedirect(route('portal'));
+
+        $account = User::where('email', 'baru@example.test')->sole();
+        $this->assertTrue($account->hasVerifiedEmail());
+        $this->assertSame($record, $account->membership->legacy_id);
+        $this->assertSame('00081245', $account->membership->nia);
+        $this->actingAs($staff)->get($detail)->assertOk()->assertDontSee('Simpan email aktivasi')->assertDontSee($send);
+        $this->from($detail)->post($send, ['activation_email' => 'baru@example.test'])->assertSessionHasErrors('activation');
+        $this->assertCount(2, $transport->messages());
+        $this->from($detail)->put($update, ['email' => 'lain@example.test'])->assertSessionHasErrors('email');
+        $this->assertDatabaseHas('aaion_all_fields', ['ID' => $record, 'user_email' => 'baru@example.test']);
     }
 
     public function test_legacy_archive_downloads_require_staff_and_use_only_referenced_files(): void

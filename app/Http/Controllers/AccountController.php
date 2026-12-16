@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\AccountEmail;
 use App\Models\Membership;
 use App\Models\User;
 use App\Services\LegacyAai;
+use App\Services\LegacyActivation;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -13,10 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
@@ -55,26 +52,39 @@ class AccountController extends Controller
         $request->merge(['email' => mb_strtolower((string) $request->string('email'))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:150'],
-            'email' => ['required', 'email', 'max:100', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:100'],
             'city' => ['required', 'string', 'max:100'],
             'oath_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'oath_location' => ['required', 'string', 'max:150'],
             'password' => ['required', 'confirmed', PasswordRule::min(10)],
+            'password_confirmation' => ['required', 'string'],
+        ], ['required' => 'Kolom :attribute wajib diisi.'], [
+            'name' => 'nama lengkap dan gelar',
+            'city' => 'kota atau kabupaten cabang',
+            'oath_on' => 'tanggal sumpah advokat',
+            'oath_location' => 'tempat pengambilan sumpah',
+            'password' => 'kata sandi',
+            'password_confirmation' => 'ulangi kata sandi',
         ]);
 
         if (! $legacy->cityNames()->containsStrict($data['city'])) {
             throw ValidationException::withMessages(['city' => 'Pilih kota atau kabupaten dari daftar.']);
         }
 
-        if ($legacy->activatable()->whereRaw('LOWER(TRIM(user_email)) = ?', [$data['email']])->exists()) {
-            throw ValidationException::withMessages(['email' => 'Gunakan aktivasi akun lama atau hubungi sekretariat jika pendaftaran belum bisa dilanjutkan.']);
-        }
+        $user = $legacy->withEmailLock($data['email'], function () use ($data, $legacy) {
+            if (User::withTrashed()->whereRaw('LOWER(email) = ?', [$data['email']])->exists()) {
+                throw ValidationException::withMessages(['email' => 'Email sudah digunakan oleh akun portal.']);
+            }
+            if ($legacy->activatable()->whereRaw('LOWER(TRIM(user_email)) = ?', [$data['email']])->exists()) {
+                throw ValidationException::withMessages(['email' => 'Gunakan aktivasi akun lama atau hubungi sekretariat jika pendaftaran belum bisa dilanjutkan.']);
+            }
 
-        $user = DB::transaction(function () use ($data) {
-            $user = User::create(collect($data)->only(['name', 'email', 'password'])->all());
-            $user->membership()->create(collect($data)->only(['city', 'oath_on', 'oath_location'])->all());
+            return DB::transaction(function () use ($data) {
+                $user = User::create(collect($data)->only(['name', 'email', 'password'])->all());
+                $user->membership()->create(collect($data)->only(['city', 'oath_on', 'oath_location'])->all());
 
-            return $user;
+                return $user;
+            });
         });
 
         Auth::login($user);
@@ -100,24 +110,19 @@ class AccountController extends Controller
         return back()->with('status', 'Tautan verifikasi telah dikirim.');
     }
 
-    public function requestActivation(Request $request, LegacyAai $legacy)
+    public function requestActivation(Request $request, LegacyAai $legacy, LegacyActivation $activation)
     {
         $data = $request->validate(['nia' => ['required', 'string', 'max:80', 'regex:/[0-9]/']]);
         $matches = $legacy->numberMatches(LegacyAai::normalize($data['nia']))
             ->limit(2)->get(['ID', 'user_email', 'account_status']);
         $record = $matches->count() === 1 ? $matches->first() : null;
 
-        if ($record && $legacy->canActivate($record) && filter_var(trim($record->user_email), FILTER_VALIDATE_EMAIL)) {
-            $email = mb_strtolower(trim($record->user_email));
-            $url = URL::temporarySignedRoute('activation.edit', now()->addMinutes(30), [
-                'legacyId' => $record->ID,
-                'emailHash' => hash_hmac('sha256', $email, config('app.key')),
-            ]);
-            RateLimiter::attempt('aai-activation:'.$record->ID, 1, function () use ($email, $url) {
-                if (! User::withTrashed()->where('email', $email)->exists()) {
-                    Mail::to($email)->send(AccountEmail::activation($url));
-                }
-            }, 300);
+        if ($record && $legacy->canActivate($record)) {
+            try {
+                $activation->send($record);
+            } catch (ValidationException) {
+                // Keep the public response the same for missing email, existing accounts, and retries.
+            }
         }
 
         return back()->with('status', 'Jika NIA dan email tercatat, tautan aktivasi akan dikirim ke email anggota.');
@@ -128,17 +133,18 @@ class AccountController extends Controller
         return view('portal.activate', ['signedUrl' => request()->fullUrl()]);
     }
 
-    public function activate(Request $request, LegacyAai $legacy, int $legacyId, string $emailHash)
+    public function activate(Request $request, LegacyAai $legacy, LegacyActivation $activation, int $legacyId, string $emailHash)
     {
         $data = $request->validate(['password' => ['required', 'confirmed', PasswordRule::min(10)]]);
 
-        DB::transaction(function () use ($legacy, $legacyId, $emailHash, $data) {
+        DB::transaction(function () use ($legacy, $activation, $legacyId, $emailHash, $data) {
             $record = $legacy->lockMember($legacyId);
             abort_unless($record && $legacy->canActivate($record), 404);
-            $email = mb_strtolower(trim($record->user_email));
-            abort_unless(hash_equals(hash_hmac('sha256', $email, config('app.key')), $emailHash), 403);
+            $email = $activation->email($record);
+            abort_unless($email && hash_equals($activation->emailHash($email), $emailHash), 403);
 
-            if (User::withTrashed()->where('email', $email)->exists()) {
+            if (User::withTrashed()->whereRaw('LOWER(email) = ?', [$email])->exists()
+                || Membership::withTrashed()->where('legacy_id', $legacyId)->exists()) {
                 throw ValidationException::withMessages(['password' => 'Email sudah memiliki akun. Masuk atau gunakan pemulihan kata sandi. Jika akun belum terhubung ke NIA, hubungi sekretariat.']);
             }
 

@@ -97,6 +97,8 @@ Route::middleware(PrivatePage::class)->group(function () {
                 Route::get('/anggota/{member}/hapus', [MembershipDeletionController::class, 'confirmPortal'])->whereNumber('member')->name('staff.members.delete');
                 Route::delete('/anggota/{member}', [MembershipDeletionController::class, 'destroyPortal'])->whereNumber('member')->name('staff.members.destroy');
                 Route::get('/anggota/lama/{legacyId}', [LegacyStaffController::class, 'show'])->whereNumber('legacyId')->name('staff.members.legacy.show');
+                Route::put('/anggota/lama/{legacyId}/email-aktivasi', [LegacyStaffController::class, 'updateActivationEmail'])->whereNumber('legacyId')->name('staff.members.legacy.email');
+                Route::post('/anggota/lama/{legacyId}/kirim-aktivasi', [LegacyStaffController::class, 'sendActivation'])->whereNumber('legacyId')->name('staff.members.legacy.activation');
                 Route::get('/anggota/lama/{legacyId}/pdf', [MemberPdfController::class, 'archive'])->whereNumber('legacyId')->name('staff.members.legacy.pdf');
                 Route::get('/anggota/lama/{legacyId}/hapus', [MembershipDeletionController::class, 'confirmArchive'])->whereNumber('legacyId')->name('staff.members.legacy.delete');
                 Route::delete('/anggota/lama/{legacyId}', [MembershipDeletionController::class, 'destroyArchive'])->whereNumber('legacyId')->name('staff.members.legacy.destroy');

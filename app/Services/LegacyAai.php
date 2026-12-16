@@ -2,11 +2,15 @@
 
 namespace App\Services;
 
+use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class LegacyAai
 {
@@ -20,7 +24,7 @@ class LegacyAai
 
     public function lockMember(int $id): ?object
     {
-        // Lock the archive row first so activation, renewal, and deletion agree even before a deletion row exists.
+        // Serialize changes to this archive row, including activation and deletion.
         $record = DB::table('aaion_all_fields')->where('ID', $id)->lockForUpdate()->first();
         $deleted = DB::table('deleted_legacy_members')->where('legacy_id', $id)->lockForUpdate()->first();
 
@@ -45,6 +49,16 @@ class LegacyAai
     public function canActivate(object $record): bool
     {
         return in_array($record->account_status, self::ACTIVATABLE_STATUSES, true);
+    }
+
+    public function withEmailLock(string $email, Closure $operation): mixed
+    {
+        // Registration and archive updates both claim email addresses.
+        try {
+            return Cache::lock('aai-member-email:'.hash('sha256', $email), 30)->block(3, $operation);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['email' => 'Email sedang diproses. Silakan coba lagi.']);
+        }
     }
 
     public function numberMatches(string $number): Builder
