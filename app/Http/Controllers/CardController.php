@@ -87,7 +87,6 @@ class CardController extends Controller
             'member' => $member,
             'staff' => $staff,
             'backUrl' => $backUrl,
-            'hasPhoto' => $legacy->hasProfilePhoto($member),
             'city' => $legacy->cityLabel($legacy->cityLabels(), $member->city),
         ] + $this->cardPeriod());
     }

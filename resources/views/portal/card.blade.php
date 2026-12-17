@@ -21,20 +21,15 @@
                     <div><strong>Asosiasi Advokat Indonesia</strong><span>Kartu anggota</span></div>
                 </div>
                 <div class="membership-card-front-body">
-                    <div @class(['membership-card-holder', 'has-portrait' => $hasPhoto])>
-                        @if ($hasPhoto)
-                            <img class="membership-card-photo" src="{{ route('member.file', [$member, 'photo']) }}" alt="Foto anggota">
-                        @endif
-                        <div class="membership-card-details">
-                            @php($nameLength = mb_strlen($member->user->name))
-                            <h2 @class(['membership-card-name', 'long-name' => $nameLength > 60, 'extended-name' => $nameLength > 110])>{{ $member->user->name }}</h2>
-                            <dl class="membership-card-identity">
-                                <div><dt>NIA</dt><dd>{{ $member->nia }}</dd></div>
-                                @if ($city)
-                                    <div><dt>Kota/Kabupaten</dt><dd>{{ $city }}</dd></div>
-                                @endif
-                            </dl>
-                        </div>
+                    <div>
+                        @php($nameLength = mb_strlen($member->user->name))
+                        <h2 @class(['membership-card-name', 'long-name' => $nameLength > 60, 'extended-name' => $nameLength > 110])>{{ $member->user->name }}</h2>
+                        <dl class="membership-card-identity">
+                            <div><dt>NIA</dt><dd>{{ $member->nia }}</dd></div>
+                            @if ($city)
+                                <div><dt>Kota/Kabupaten</dt><dd>{{ $city }}</dd></div>
+                            @endif
+                        </dl>
                     </div>
                     <div class="membership-card-qr" data-card-url="{{ route('verifikasi.token', $member->card_token) }}" role="img" aria-label="QR verifikasi kartu"></div>
                 </div>

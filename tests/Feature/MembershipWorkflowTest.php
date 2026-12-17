@@ -670,11 +670,11 @@ class MembershipWorkflowTest extends TestCase
         $this->get(route('member.card', $member))->assertRedirect($printUrl);
         $this->get($printUrl)->assertOk()->assertSee('Sekretariat')->assertSee('data-printable-card', false)
             ->assertSee('Cetak kedua sisi')->assertSee(route('staff.show', $member))
-            ->assertSee($photoUrl)->assertDontSee('Officium Nobile')
+            ->assertDontSee($photoUrl)->assertDontSee('Officium Nobile')
             ->assertSeeInOrder(['Depan', 'Belakang', 'Masa berlaku kartu anggota 5 tahun sejak', '18 September 2026', '18 September 2031']);
         $this->actingAs($other)->get(route('member.card', $member))->assertNotFound();
         $this->actingAs($user->fresh())->get(route('member.card', $member))->assertOk()
-            ->assertSee('data-card-url', false)->assertDontSee('Cetak kedua sisi')->assertDontSee('data-printable-card', false)
+            ->assertSee('data-card-url', false)->assertDontSee($photoUrl)->assertDontSee('Cetak kedua sisi')->assertDontSee('data-printable-card', false)
             ->assertSeeInOrder(['Masa berlaku kartu anggota 5 tahun sejak', '18 September 2026', '18 September 2031']);
         $this->get($printUrl.'?dari=anggota')->assertForbidden();
         $this->post(route('member.visibility'), ['directory_visible' => '1'])->assertSessionHasNoErrors();

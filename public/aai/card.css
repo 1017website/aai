@@ -45,21 +45,11 @@
 .membership-card-issuer span { color: #efc88d; font-size: 2.65cqw; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
 
 .membership-card-front-body { display: grid; grid-template-columns: minmax(0, 1fr) 23.5cqw; align-items: end; gap: 3.6cqw; }
-.membership-card-holder { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 2.7cqw; }
-.membership-card-holder.has-portrait { grid-template-columns: 17cqw minmax(0, 1fr); --name-size: 4.7cqw; }
-.membership-card-photo {
-    width: 17cqw;
-    height: 23.5cqw;
-    object-fit: cover;
-    border: .32cqw solid #ffffff7d;
-    border-radius: 1.4cqw;
-    background: #e4e9eb;
-}
 
 .membership-card-name {
     margin: 0 0 3cqw;
     color: #fff;
-    font: 600 var(--name-size, 5.7cqw) / 1.08 var(--serif);
+    font: 600 5.7cqw / 1.08 var(--serif);
     letter-spacing: 0;
     overflow-wrap: anywhere;
 }
