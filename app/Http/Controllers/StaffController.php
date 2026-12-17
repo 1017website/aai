@@ -9,6 +9,7 @@ use App\Services\MembershipRenewal;
 use App\Services\PrivateDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -101,7 +102,8 @@ class StaffController extends Controller
             'decision' => ['required', Rule::in(['approve', 'reject', 'revise', 'issue'])],
             'note' => ['nullable', 'required_if:decision,reject,revise', 'string', 'max:1000'],
             'nia' => ['nullable', 'required_if:decision,issue', 'string', 'max:80', 'regex:/[0-9]/'],
-            'expires_on' => ['nullable', 'required_if:decision,issue', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'starts_on' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'expires_on' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         DB::transaction(function () use ($member, $data, $legacy) {
@@ -117,8 +119,8 @@ class StaffController extends Controller
 
             $changes = ['stage' => $next, 'note' => $data['note'] ?? null];
             if ($decision === 'issue') {
-                if (! $member->complete($legacy->hasProfilePhoto($member)) || ! $member->payments()->where('status', 'paid')->exists()) {
-                    throw ValidationException::withMessages(['decision' => 'Profil harus lengkap dan iuran sudah dikonfirmasi.']);
+                if (! $member->complete($legacy->hasProfilePhoto($member))) {
+                    throw ValidationException::withMessages(['decision' => 'Lengkapi profil dan berkas sebelum menerbitkan kartu.']);
                 }
 
                 $nia = LegacyAai::normalize($data['nia']);
@@ -128,12 +130,46 @@ class StaffController extends Controller
                     throw ValidationException::withMessages(['nia' => 'NIA sudah digunakan anggota lain atau tercatat ganda.']);
                 }
 
-                $changes += ['nia' => $nia, 'expires_on' => $data['expires_on'], 'card_token' => (string) Str::uuid()];
+                $startsOn = isset($data['starts_on']) ? Carbon::parse($data['starts_on']) : today();
+                $expiresOn = isset($data['expires_on'])
+                    ? Carbon::parse($data['expires_on']) : $startsOn->copy()->addYearsNoOverflow(config('aai.card_validity_years'));
+                if ($expiresOn->isBefore(today())) {
+                    throw ValidationException::withMessages(['expires_on' => 'Tanggal berlaku sampai harus hari ini atau sesudahnya.']);
+                }
+
+                // Preserve pending registration receipts without turning them into renewals after issuance.
+                $member->payments()->where('status', 'pending')->update(['registration_payment' => true]);
+                $changes += [
+                    'nia' => $nia,
+                    'starts_on' => $startsOn,
+                    'expires_on' => $expiresOn,
+                    'card_token' => (string) Str::uuid(),
+                ];
             }
             $member->update($changes);
         });
 
         return back()->with('status', 'Status pengajuan diperbarui.');
+    }
+
+    public function updateCardStart(Request $request, Membership $member)
+    {
+        $data = $request->validate([
+            'card_starts_on' => ['present', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+        ], [], ['card_starts_on' => 'tanggal mulai berlaku']);
+
+        DB::transaction(function () use ($member, $data) {
+            $member = Membership::lockForUpdate()->findOrFail($member->id);
+            abort_unless($member->hasIssuedCard(), 409, 'Kartu belum diterbitkan.');
+            $startsOn = $data['card_starts_on'];
+            if ($startsOn && $member->expires_on && Carbon::parse($startsOn)->isAfter($member->expires_on)) {
+                throw ValidationException::withMessages(['card_starts_on' => 'Tanggal mulai harus pada atau sebelum tanggal berakhir.']);
+            }
+
+            $member->update(['starts_on' => $startsOn]);
+        });
+
+        return back()->with('status', 'Tanggal mulai berlaku kartu telah disimpan.');
     }
 
     public function payment(Request $request, Membership $member, Payment $payment)
@@ -151,15 +187,12 @@ class StaffController extends Controller
             abort_unless($payment->status === 'pending', 409, 'Pembayaran sudah ditinjau.');
 
             $expiry = null;
-            if ($data['decision'] === 'paid' && $member->stage === 'verified') {
+            if ($data['decision'] === 'paid' && $member->stage === 'verified' && ! $payment->registration_payment) {
                 $expiry = $data['expires_on'] ?? null;
                 MembershipRenewal::validateDate($expiry, $member->expires_on, 'expires_on');
                 $member->update(['expires_on' => $expiry]);
             }
 
-            if ($data['decision'] === 'rejected' && $member->stage === 'review') {
-                $member->update(['stage' => 'revise', 'note' => $data['note']]);
-            }
             $payment->update(['status' => $data['decision'], 'note' => $data['note'] ?? null,
                 'reviewed_by' => $request->user()->id, 'expires_on' => $expiry]);
         });

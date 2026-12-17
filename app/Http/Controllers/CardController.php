@@ -46,24 +46,29 @@ class CardController extends Controller
         return response()->view('portal.verify-card', ['result' => $result], $result ? 200 : 404);
     }
 
+    public function show(Request $request, Membership $member)
+    {
+        if ($request->user()->staff) {
+            return to_route('staff.members.card', ['member' => $member] + $request->only('dari'));
+        }
+        abort_unless($member->user_id === $request->user()->id && $member->hasIssuedCard(), 404);
+
+        return view('portal.card', ['member' => $member, 'staff' => false, 'backUrl' => route('anggota')]);
+    }
+
     public function print(Request $request, Membership $member)
     {
-        abort_unless($request->user()->staff || $member->user_id === $request->user()->id, 404);
         abort_unless($member->hasIssuedCard(), 404);
 
-        $staff = $request->user()->staff;
-        $backUrl = route('anggota');
-        if ($staff) {
-            $source = $request->query('dari');
-            $backUrl = match ($source) {
-                'arsip' => $member->legacy_id ? route('staff.members.legacy.show', $member->legacy_id)
-                    : route('staff.show', ['member' => $member, 'dari' => 'anggota']),
-                'anggota', 'iuran' => route('staff.show', ['member' => $member, 'dari' => $source]),
-                default => route('staff.show', $member),
-            };
-        }
+        $source = $request->query('dari');
+        $backUrl = match ($source) {
+            'arsip' => $member->legacy_id ? route('staff.members.legacy.show', $member->legacy_id)
+                : route('staff.show', ['member' => $member, 'dari' => 'anggota']),
+            'anggota', 'iuran' => route('staff.show', ['member' => $member, 'dari' => $source]),
+            default => route('staff.show', $member),
+        };
 
-        return view('portal.card', compact('member', 'staff', 'backUrl'));
+        return view('portal.card', ['member' => $member, 'staff' => true, 'backUrl' => $backUrl]);
     }
 
     private function published(Membership $member): ?array

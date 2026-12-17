@@ -13,7 +13,7 @@
     <link rel="preload" href="{{ asset('aai/assets/fonts/editorial.woff') }}" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="{{ asset('aai/style.css') }}">
     <link rel="stylesheet" href="{{ asset('aai/theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('aai/laravel.css') }}">
+    <link rel="stylesheet" href="{{ asset('aai/laravel.css') }}?v={{ filemtime(public_path('aai/laravel.css')) }}">
     <script defer src="{{ asset('aai/site.js') }}"></script>
     @stack('scripts')
 </head>

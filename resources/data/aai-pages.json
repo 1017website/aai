@@ -596,13 +596,13 @@
       },
       "isi_halaman_1": {
         "label": "Judul bagian",
-        "default": "Mendaftar melalui DPC",
+        "default": "Mendaftar melalui website aai.id",
         "type": "text",
         "group": "Isi halaman"
       },
       "isi_halaman_2": {
-        "label": "Paragraf · Mendaftar melalui DPC",
-        "default": "Pilih DPC sesuai domisili atau cabang terdekat. Anggota lama dapat mencantumkan NIA yang telah dimiliki. Untuk calon anggota baru, siapkan dua referensi dari anggota AAI.",
+        "label": "Paragraf · Pendaftaran",
+        "default": "Sebutkan nama DPC saat mendaftar. Anggota lama dapat mencantumkan NIA yang telah dimiliki. Untuk calon anggota baru, siapkan dua nama DPC.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -614,19 +614,19 @@
       },
       "isi_halaman_4": {
         "label": "Butir daftar · Dokumen yang dipersiapkan",
-        "default": "Identitas, riwayat hidup, dan foto profil formal.",
+        "default": "KTP dan foto profil formal.",
         "type": "text",
         "group": "Isi halaman"
       },
       "isi_halaman_5": {
         "label": "Butir daftar · Dokumen yang dipersiapkan",
-        "default": "Ijazah Sarjana Hukum serta dokumen pengangkatan dan sumpah advokat.",
+        "default": "Ijazah Sarjana Hukum dan ijazah kelanjutan (pendidikan terakhir).",
         "type": "text",
         "group": "Isi halaman"
       },
       "isi_halaman_6": {
         "label": "Butir daftar · Dokumen yang dipersiapkan",
-        "default": "Bukti pembayaran iuran sesuai petunjuk sekretariat.",
+        "default": "Berita Acara Sumpah (BAS) terbaru dalam format PDF.",
         "type": "text",
         "group": "Isi halaman"
       },
@@ -638,7 +638,7 @@
       },
       "isi_halaman_8": {
         "label": "Paragraf · Verifikasi dan kartu",
-        "default": "Setelah peninjauan awal, anggota melengkapi profil dan berkas. Verifikasi akhir memerlukan profil dan dokumen lengkap serta pemeriksaan pembayaran. Anggota yang terverifikasi dapat melihat kartu dan membagikan tautan profil profesinya.",
+        "default": "Setelah peninjauan awal, anggota melengkapi profil dan berkas. Verifikasi akhir memerlukan profil dan dokumen lengkap. Proses ini tidak dipungut biaya apa pun. Anggota yang terverifikasi dapat melihat kartu dan membagikan tautan profil profesinya.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -1005,7 +1005,7 @@
       },
       "isi_halaman_3": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Anggota lama menyertakan NIA yang sudah dimiliki. Calon anggota baru memilih DPC setempat dan melengkapi dua referensi anggota AAI.",
+        "default": "Anggota lama menyertakan NIA yang sudah dimiliki. Calon anggota baru menyiapkan dua nama DPC.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -1017,7 +1017,7 @@
       },
       "isi_halaman_5": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil, berkas pendukung, dan bukti pembayaran.",
+        "default": "Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil dan berkas pendukung.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -1029,7 +1029,7 @@
       },
       "isi_halaman_7": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pemeriksaan pembayaran merupakan bagian tersendiri dalam proses ini.",
+        "default": "Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.",
         "type": "textarea",
         "group": "Isi halaman"
       },

@@ -8,7 +8,7 @@
     <link rel="icon" href="{{ asset('aai/assets/aai-logo.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('aai/style.css') }}">
     <link rel="stylesheet" href="{{ asset('aai/theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('aai/laravel.css') }}">
+    <link rel="stylesheet" href="{{ asset('aai/laravel.css') }}?v={{ filemtime(public_path('aai/laravel.css')) }}">
     <link rel="stylesheet" href="{{ asset('aai/staff.css') }}?v={{ filemtime(public_path('aai/staff.css')) }}">
     @stack('scripts')
 </head>
@@ -20,14 +20,14 @@
             <span><strong>Sekretariat</strong><small>AAI Officium Nobile</small></span>
         </a>
         @php
-            $detail = request()->routeIs('staff.show', 'member.card');
+            $detail = request()->routeIs('staff.show', 'staff.members.card');
             $tab = $detail ? request()->query('dari') : null;
             $tab = $tab === 'arsip' ? 'anggota' : $tab;
             $developer = auth()->user()->can('developer');
             $menu = [
                 ['sekretariat', 'Ringkasan', request()->routeIs('sekretariat')],
                 ['staff.applications', 'Pengajuan', request()->routeIs('staff.applications') || ($detail && !in_array($tab, ['iuran', 'anggota'], true))],
-                ['staff.members', 'Anggota', request()->routeIs('staff.members', 'staff.members.*') || $tab === 'anggota'],
+                ['staff.members', 'Anggota', $detail ? $tab === 'anggota' : request()->routeIs('staff.members', 'staff.members.*')],
                 ['staff.dues', 'Iuran', request()->routeIs('staff.dues') || $tab === 'iuran'],
                 ['staff.cms.index', 'CMS Situs', request()->routeIs('staff.cms.*')],
             ];

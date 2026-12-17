@@ -24,7 +24,7 @@
         <p class="intro">{{ number_format($members->total(), 0, ',', '.') }} entri {{ $query !== '' ? 'ditemukan' : 'keanggotaan' }}</p>
         <div class="tablebox" role="region" aria-label="Daftar anggota" tabindex="0">
             <table class="legacy-table">
-                <thead><tr><th scope="col">Anggota</th><th scope="col">NIA</th><th scope="col">Kota</th><th scope="col">Status</th><th scope="col">Berlaku sampai</th><th scope="col">Akun portal</th><th scope="col">Aksi</th></tr></thead>
+                <thead><tr><th scope="col">Anggota</th><th scope="col">NIA</th><th scope="col">Kota</th><th scope="col">Status keanggotaan</th><th scope="col">Berlaku sampai</th><th scope="col">Akun portal</th><th scope="col">Aksi</th></tr></thead>
                 <tbody>
                     @forelse ($members as $member)
                         <tr>
@@ -50,7 +50,7 @@
                             </td>
                             <td>
                                 @if ($member['account'])
-                                    <a class="textlink" href="{{ $member['account'] }}">Buka akun</a>
+                                    <a class="textlink" href="{{ $member['account'] }}">Lihat akun portal</a>
                                 @elseif ($member['active'])
                                     Aktif
                                 @else

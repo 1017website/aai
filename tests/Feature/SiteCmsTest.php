@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Publication;
+use App\Models\SiteContentEntry;
 use App\Models\User;
 use App\Services\SiteContent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,6 +16,42 @@ use Tests\TestCase;
 class SiteCmsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_membership_document_copy_refreshes_saved_defaults_and_preserves_custom_copy(): void
+    {
+        SiteContentEntry::create([
+            'key' => 'page:keanggotaan',
+            'data' => [
+                'isi_halaman_1' => 'Mendaftar melalui DPC',
+                'isi_halaman_4' => 'Identitas, riwayat hidup, dan foto profil formal.',
+                'isi_halaman_5' => 'Ijazah Sarjana Hukum serta dokumen pengangkatan dan sumpah advokat.',
+                'isi_halaman_6' => 'Bukti pembayaran iuran sesuai petunjuk sekretariat.',
+                'isi_halaman_7' => 'Kartu dan verifikasi anggota',
+                'isi_halaman_8' => 'Setelah peninjauan awal, anggota melengkapi profil dan berkas. Verifikasi akhir memerlukan profil dan dokumen lengkap serta pemeriksaan pembayaran. Anggota yang terverifikasi dapat melihat kartu dan membagikan tautan profil profesinya.',
+            ],
+        ]);
+        SiteContentEntry::create([
+            'key' => 'page:bantuan',
+            'data' => ['isi_halaman_7' => 'Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pemeriksaan pembayaran merupakan bagian tersendiri dalam proses ini.'],
+        ]);
+        $migration = require database_path('migrations/2026_12_17_000001_refresh_membership_document_copy.php');
+        $migration->up();
+        $migration = require database_path('migrations/2026_12_17_000003_refresh_membership_and_help_copy.php');
+        $migration->up();
+
+        $this->get(route('keanggotaan'))->assertOk()
+            ->assertSee('Mendaftar melalui website aai.id')
+            ->assertSee('siapkan dua nama DPC.')
+            ->assertSee('KTP dan foto profil formal.')
+            ->assertSee('Ijazah Sarjana Hukum dan ijazah kelanjutan')
+            ->assertSee('Berita Acara Sumpah (BAS) terbaru')
+            ->assertSee('Kartu dan verifikasi anggota')
+            ->assertSee('Proses ini tidak dipungut biaya apa pun.')
+            ->assertSee('Anggota yang terverifikasi dapat melihat kartu dan membagikan tautan profil profesinya.')
+            ->assertDontSee('pemeriksaan pembayaran')->assertDontSee('riwayat hidup');
+        $this->get(route('bantuan'))->assertOk()
+            ->assertSee('Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.');
+    }
 
     public function test_staff_can_edit_the_public_pages_and_primary_navigation(): void
     {

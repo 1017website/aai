@@ -35,7 +35,7 @@
                             <td role="cell" headers="dues-actions"><div class="staff-row-actions">
                                 <a class="textlink" href="{{ route('payment.proof', $payment) }}" data-document-preview>Lihat bukti</a>
                                 <a class="textlink" href="{{ route('staff.show', ['member' => $payment->membership, 'dari' => 'iuran']) }}#iuran-{{ $payment->id }}">Periksa</a>
-                                @if ($payment->membership->stage === 'verified')
+                                @if ($payment->membership->stage === 'verified' && ! $payment->registration_payment)
                                     <a class="textlink" href="{{ route('staff.show', ['member' => $payment->membership, 'dari' => 'iuran']) }}#masa-berlaku">Perpanjang</a>
                                 @endif
                             </div></td>

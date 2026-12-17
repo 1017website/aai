@@ -15,6 +15,7 @@ class Membership extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'starts_on' => 'date',
         'expires_on' => 'date',
         'oath_on' => 'date',
         'directory_visible' => 'boolean',
@@ -45,12 +46,32 @@ class Membership extends Model
         return $this->stage === 'verified' && (bool) $this->card_token;
     }
 
+    public function cardValidityYears(): ?int
+    {
+        if (! $this->starts_on || ! $this->expires_on) {
+            return null;
+        }
+
+        $years = $this->expires_on->year - $this->starts_on->year;
+
+        return $years > 0 && $this->starts_on->copy()->addYearsNoOverflow($years)->isSameDay($this->expires_on)
+            ? $years : null;
+    }
+
     public function complete(bool $hasProfilePhoto): bool
     {
-        return $hasProfilePhoto && $this->oath_on && filled($this->city) && filled($this->oath_location)
-            && filled($this->office) && filled($this->identity) && filled($this->diploma)
-            && filled($this->oath_document) && filled($this->bas_document)
+        // Profiles submitted before the latest diploma was required included a separate oath document.
+        $hasAdditionalDocument = filled($this->latest_diploma)
+            || ($this->stage === 'review' && filled($this->oath_document));
+        $hasDpcNames = filled($this->dpc_one) && filled($this->dpc_two)
+            && mb_strtolower($this->dpc_one) !== mb_strtolower($this->dpc_two);
+        $hasPreviousReferences = $this->stage === 'review' && blank($this->dpc_one) && blank($this->dpc_two)
             && filled($this->reference_one) && filled($this->reference_two)
             && mb_strtolower($this->reference_one) !== mb_strtolower($this->reference_two);
+
+        return $hasProfilePhoto && $this->oath_on && filled($this->city) && filled($this->oath_location)
+            && filled($this->office) && filled($this->identity) && filled($this->diploma)
+            && $hasAdditionalDocument && filled($this->bas_document)
+            && ($hasDpcNames || $hasPreviousReferences);
     }
 }

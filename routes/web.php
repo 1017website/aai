@@ -79,7 +79,7 @@ Route::middleware(PrivatePage::class)->group(function () {
             Route::get('/direktori/{source}/{id}', [MemberController::class, 'directoryDetail'])
                 ->whereIn('source', ['portal', 'arsip'])->whereNumber('id')->middleware('throttle:30,1,directory-detail')->name('direktori.show');
             Route::get('/anggota/{member}/berkas/{kind}', [MemberController::class, 'file'])->name('member.file');
-            Route::get('/anggota/{member}/kartu', [CardController::class, 'print'])->name('member.card');
+            Route::get('/anggota/{member}/kartu', [CardController::class, 'show'])->name('member.card');
             Route::get('/iuran/{payment}/bukti', [StaffController::class, 'proof'])->name('payment.proof');
 
             Route::prefix('sekretariat')->middleware(Secretariat::class)->group(function () {
@@ -93,6 +93,8 @@ Route::middleware(PrivatePage::class)->group(function () {
                 Route::get('/anggota', [LegacyStaffController::class, 'index'])->name('staff.members');
                 Route::get('/anggota/sebaran', [MemberReportController::class, 'index'])->name('staff.members.report');
                 Route::get('/anggota/ekspor', [MemberReportController::class, 'export'])->name('staff.members.export');
+                Route::get('/anggota/{member}/kartu', [CardController::class, 'print'])->whereNumber('member')->name('staff.members.card');
+                Route::patch('/anggota/{member}/kartu', [StaffController::class, 'updateCardStart'])->whereNumber('member')->name('staff.members.card.update');
                 Route::get('/anggota/{member}/pdf', [MemberPdfController::class, 'portal'])->whereNumber('member')->name('staff.members.pdf');
                 Route::get('/anggota/{member}/hapus', [MembershipDeletionController::class, 'confirmPortal'])->whereNumber('member')->name('staff.members.delete');
                 Route::delete('/anggota/{member}', [MembershipDeletionController::class, 'destroyPortal'])->whereNumber('member')->name('staff.members.destroy');

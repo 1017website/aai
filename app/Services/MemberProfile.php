@@ -17,6 +17,8 @@ class MemberProfile
             'Kantor' => $member?->office,
             'Tempat sumpah' => $member?->oath_location,
             'Tanggal sumpah' => $member?->oath_on?->format('d/m/Y'),
+            'Nama DPC 1' => $member?->dpc_one,
+            'Nama DPC 2' => $member?->dpc_two,
             'Referensi anggota 1' => $member?->reference_one,
             'Referensi anggota 2' => $member?->reference_two,
             'Tanggal pendaftaran portal' => $member?->created_at?->format('d/m/Y'),

@@ -44,16 +44,20 @@ class MemberController extends Controller
             'oath_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'oath_location' => ['required', 'string', 'max:150'],
             'office' => ['required', 'string', 'max:200'],
-            'reference_one' => ['required', 'string', 'max:150'],
-            'reference_two' => ['required', 'string', 'different:reference_one', 'max:150'],
+            'dpc_one' => ['required', 'string', 'max:150'],
+            'dpc_two' => ['bail', 'required', 'string', 'max:150', function ($attribute, $value, $fail) use ($request) {
+                $firstDpc = $request->input('dpc_one');
+                if (is_string($firstDpc) && mb_strtolower($value) === mb_strtolower($firstDpc)) {
+                    $fail('Nama DPC 2 harus berbeda dari nama DPC 1.');
+                }
+            }],
             'photo' => [$legacy->hasProfilePhoto($member) ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'identity' => [blank($member->identity) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
             'diploma' => [blank($member->diploma) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
-            'oath_document' => [blank($member->oath_document) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
+            'latest_diploma' => [blank($member->latest_diploma) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
             'bas_document' => [blank($member->bas_document) ? 'required' : 'nullable', 'file', 'mimes:pdf', 'max:8192'],
         ], [
             'required' => 'Kolom :attribute wajib diisi.',
-            'reference_two.different' => 'Referensi anggota 2 harus berbeda dari referensi anggota 1.',
             'bas_document.mimes' => 'BAS (Berita Acara Sumpah) harus berupa berkas PDF.',
             'bas_document.max' => 'Ukuran BAS (Berita Acara Sumpah) maksimal 8 MB.',
         ], [
@@ -61,19 +65,19 @@ class MemberController extends Controller
             'oath_on' => 'tanggal sumpah advokat',
             'oath_location' => 'tempat pengambilan sumpah',
             'office' => 'nama kantor',
-            'reference_one' => 'referensi anggota 1',
-            'reference_two' => 'referensi anggota 2',
+            'dpc_one' => 'nama DPC 1',
+            'dpc_two' => 'nama DPC 2',
             'photo' => 'foto profil',
-            'identity' => 'identitas',
-            'diploma' => 'ijazah',
-            'oath_document' => 'dokumen sumpah',
-            'bas_document' => 'BAS (Berita Acara Sumpah)',
+            'identity' => 'KTP',
+            'diploma' => 'ijazah Sarjana Hukum',
+            'latest_diploma' => 'ijazah pendidikan terakhir',
+            'bas_document' => 'BAS (Berita Acara Sumpah) terbaru',
         ]);
         if (! $legacy->cityNames()->containsStrict($data['city'])) {
             throw ValidationException::withMessages(['city' => 'Pilih kota atau kabupaten dari daftar.']);
         }
 
-        $fileFields = ['photo', 'identity', 'diploma', 'oath_document', 'bas_document'];
+        $fileFields = ['photo', 'identity', 'diploma', 'latest_diploma', 'bas_document'];
         $data = Arr::except($data, $fileFields);
         $this->withUploads($request, $fileFields, function (Membership $member, array $uploads) use ($data) {
             abort_unless($member->editable(), 409, 'Profil sedang ditinjau.');
@@ -92,8 +96,7 @@ class MemberController extends Controller
 
         $this->withUploads($request, ['proof'], function (Membership $member, array $uploads) {
             $latest = $member->payments()->latest('id')->first();
-            if ((! $member->editable() && ! in_array($member->stage, ['review', 'verified'], true))
-                || $latest?->status === 'pending' || ($latest?->status === 'paid' && $member->stage !== 'verified')) {
+            if ($member->stage !== 'verified' || $latest?->status === 'pending') {
                 throw ValidationException::withMessages(['proof' => 'Bukti belum dapat ditambahkan pada tahap ini.']);
             }
 
@@ -112,11 +115,14 @@ class MemberController extends Controller
             abort_unless($member->editable(), 409, 'Pengajuan sudah diproses.');
 
             if (blank($member->bas_document)) {
-                throw ValidationException::withMessages(['bas_document' => 'Unggah BAS (Berita Acara Sumpah) sebelum mengajukan verifikasi.']);
+                throw ValidationException::withMessages(['bas_document' => 'Unggah BAS (Berita Acara Sumpah) terbaru sebelum mengajukan verifikasi.']);
+            }
+            if (blank($member->latest_diploma)) {
+                throw ValidationException::withMessages(['latest_diploma' => 'Unggah ijazah pendidikan terakhir sebelum mengajukan verifikasi.']);
             }
 
-            if (! $member->complete($legacy->hasProfilePhoto($member)) || ! $member->payments()->whereIn('status', ['pending', 'paid'])->exists()) {
-                throw ValidationException::withMessages(['profile' => 'Lengkapi semua kolom profil dan kirim bukti iuran sebelum mengajukan verifikasi.']);
+            if (! $member->complete($legacy->hasProfilePhoto($member))) {
+                throw ValidationException::withMessages(['profile' => 'Lengkapi semua kolom profil sebelum mengajukan verifikasi.']);
             }
 
             $member->update(['stage' => 'review', 'note' => null]);
@@ -149,8 +155,9 @@ class MemberController extends Controller
     {
         abort_unless($request->user()->staff || $member->user_id === $request->user()->id, 404);
         $labels = [
-            'identity' => 'Identitas',
-            'diploma' => 'Ijazah',
+            'identity' => 'KTP',
+            'diploma' => 'Ijazah Sarjana Hukum',
+            'latest_diploma' => 'Ijazah pendidikan terakhir',
             'oath_document' => 'Dokumen sumpah',
             'bas_document' => 'BAS (Berita Acara Sumpah)',
         ];

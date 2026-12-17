@@ -9,6 +9,8 @@ class Payment extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = ['registration_payment' => 'boolean'];
+
     public function membership(): BelongsTo
     {
         return $this->belongsTo(Membership::class);
