@@ -65,6 +65,7 @@ class MembershipWorkflowTest extends TestCase
 
     public function test_printed_card_qr_shows_a_direct_public_result_and_respects_name_visibility(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 18));
         $user = User::factory()->create(['name' => 'Anggota Uji QR']);
         $member = $user->membership()->create([
             'stage' => 'verified', 'nia' => '12345678910', 'card_token' => (string) Str::uuid(),
@@ -72,10 +73,12 @@ class MembershipWorkflowTest extends TestCase
         ]);
         $qrUrl = route('verifikasi.token', $member->card_token);
 
-        $this->actingAs($user)->get(route('member.card', $member))->assertOk()
+        $card = $this->actingAs($user)->get(route('member.card', $member))->assertOk()
             ->assertSee('data-card-url="'.$qrUrl.'"', false)->assertSee('href="'.$qrUrl.'"', false)
             ->assertDontSee('data-printable-card', false)->assertDontSee('data-print-card', false)
-            ->assertDontSee('Masa Berlaku Kartu Anggota 5 tahun sejak');
+            ->assertSeeInOrder(['membership-card-front-body', 'data-card-url="'.$qrUrl.'"', 'membership-card-back'], false)
+            ->assertSeeInOrder(['Depan', 'Belakang', 'Masa berlaku kartu anggota 5 tahun sejak', '18 September 2026', '18 September 2031']);
+        $this->assertSame(1, substr_count($card->getContent(), 'data-card-url='));
         $this->get(route('staff.members.card', $member))->assertForbidden();
         $this->post(route('logout'));
 
@@ -95,6 +98,13 @@ class MembershipWorkflowTest extends TestCase
         $member->update(['expires_on' => today()->addYear()]);
         $this->get($qrUrl)->assertOk()->assertSee('Kartu valid')->assertSee($user->name);
 
+        $member->update(['expires_on' => '2033-01-01']);
+        $this->travelTo(now()->setDate(2031, 9, 18));
+        $this->get($qrUrl)->assertOk()->assertSee('Kartu valid');
+        $this->travel(1)->day();
+        $this->get($qrUrl)->assertOk()->assertSee('Masa berlaku kartu berakhir')->assertDontSee('Kartu valid');
+        $this->post(route('verifikasi.search'), ['nia' => $member->nia])->assertOk()->assertSee('Aktif');
+
         $member->update(['stage' => 'review']);
         $this->get($qrUrl)->assertNotFound()->assertSee('Kartu tidak dapat diverifikasi')
             ->assertDontSee($user->name)->assertDontSee('name="nia"', false);
@@ -103,6 +113,7 @@ class MembershipWorkflowTest extends TestCase
 
     public function test_staff_can_extend_a_card_without_a_payment_and_keep_its_qr(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 18));
         $account = User::factory()->create();
         $staff = User::factory()->create(['staff' => true]);
         $token = (string) Str::uuid();
@@ -658,12 +669,13 @@ class MembershipWorkflowTest extends TestCase
         $this->get(route('staff.show', $member))->assertOk()->assertSee('Lihat dan cetak kartu')->assertSee($printUrl);
         $this->get(route('member.card', $member))->assertRedirect($printUrl);
         $this->get($printUrl)->assertOk()->assertSee('Sekretariat')->assertSee('data-printable-card', false)
-            ->assertSee('Cetak kartu')->assertSee(route('staff.show', $member))
-            ->assertSee('Masa Berlaku Kartu Anggota 5 tahun sejak 18 September 2026 sampai 18 September 2031');
+            ->assertSee('Cetak kedua sisi')->assertSee(route('staff.show', $member))
+            ->assertSee($photoUrl)->assertDontSee('Officium Nobile')
+            ->assertSeeInOrder(['Depan', 'Belakang', 'Masa berlaku kartu anggota 5 tahun sejak', '18 September 2026', '18 September 2031']);
         $this->actingAs($other)->get(route('member.card', $member))->assertNotFound();
         $this->actingAs($user->fresh())->get(route('member.card', $member))->assertOk()
-            ->assertSee('data-card-url', false)->assertDontSee('Cetak kartu')->assertDontSee('data-printable-card', false)
-            ->assertSee('Masa Berlaku Kartu Anggota 5 tahun sejak 18 September 2026 sampai 18 September 2031');
+            ->assertSee('data-card-url', false)->assertDontSee('Cetak kedua sisi')->assertDontSee('data-printable-card', false)
+            ->assertSeeInOrder(['Masa berlaku kartu anggota 5 tahun sejak', '18 September 2026', '18 September 2031']);
         $this->get($printUrl.'?dari=anggota')->assertForbidden();
         $this->post(route('member.visibility'), ['directory_visible' => '1'])->assertSessionHasNoErrors();
 
@@ -686,7 +698,8 @@ class MembershipWorkflowTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame($newExpiry, $member->fresh()->expires_on->toDateString());
         $this->get($printUrl)->assertOk()
-            ->assertSee('Masa Berlaku Kartu Anggota 6 tahun sejak 18 September 2026 sampai 18 September 2032');
+            ->assertSeeInOrder(['Masa berlaku kartu anggota 5 tahun sejak', '18 September 2026', '18 September 2031'])
+            ->assertDontSee('18 September 2032');
         $this->get(route('staff.dues'))->assertOk()->assertDontSee('Anggota Uji Alur');
         $this->get(route('staff.dues', ['status' => 'paid']))->assertOk()->assertSee('Anggota Uji Alur');
 
@@ -782,7 +795,7 @@ class MembershipWorkflowTest extends TestCase
         $this->actingAs(User::factory()->create(['staff' => true]))->get($archiveUrl)->assertOk()
             ->assertSee($archiveCard)->assertSee('Lihat akun portal');
         $this->get(route('staff.members'))->assertOk()->assertSee('Lihat akun portal');
-        $this->get($archiveCard)->assertOk()->assertSee('Cetak kartu')->assertSee($archiveUrl);
+        $this->get($archiveCard)->assertOk()->assertSee('Cetak kedua sisi')->assertSee($archiveUrl);
     }
 
     public function test_legacy_members_completing_their_profile_must_fill_all_fields_and_can_reuse_an_archived_photo(): void

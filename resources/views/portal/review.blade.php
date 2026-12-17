@@ -1,5 +1,5 @@
 @extends('layouts.staff')
-@section('title', 'Periksa pengajuan | AAI Officium Nobile')
+@section('title', 'Periksa pengajuan | AAI')
 @section('content')
 @php
     [$backRoute, $backLabel] = match (request()->query('dari')) {
@@ -28,7 +28,7 @@
             @endif
             @if ($member->hasIssuedCard())
                 <section class="panel">
-                    <h2>Tanggal mulai kartu</h2>
+                    <h2>Tanggal mulai keanggotaan</h2>
                     <form class="stack" method="post" action="{{ route('staff.members.card.update', $member) }}">
                         @csrf
                         @method('PATCH')
@@ -45,7 +45,7 @@
                     'Tahap' => config('aai.stages.'.$member->stage), 'Asal' => $member->legacy_id ? 'Data lama' : 'Pendaftaran baru',
                     'Kota' => $member->city,'Tempat sumpah' => $member->oath_location, 'Tanggal sumpah' => $member->oath_on?->format('d/m/Y'),
                     'Kantor' => $member->office, 'Nama DPC 1' => $member->dpc_one, 'Nama DPC 2' => $member->dpc_two,
-                    'NIA' => $member->nia, 'Masa berlaku' => $member->expires_on?->format('d/m/Y')] as $label => $value)
+                    'NIA' => $member->nia, 'Masa berlaku keanggotaan' => $member->expires_on?->format('d/m/Y')] as $label => $value)
                     <div class="info-row"><span>{{ $label }}</span><strong>{{ $value ?: '—' }}</strong></div>
                 @endforeach
                 @foreach (['Referensi anggota 1' => $member->reference_one, 'Referensi anggota 2' => $member->reference_two] as $label => $value)
@@ -84,11 +84,11 @@
                             @csrf
                             <input type="hidden" name="decision" value="issue">
                             <label class="field">NIA resmi<input name="nia" value="{{ old('nia', $suggestedNia) }}" maxlength="80" required></label>
-                            <x-portal-date id="issue-start" name="starts_on" label="Berlaku sejak"
+                            <x-portal-date id="issue-start" name="starts_on" label="Keanggotaan berlaku sejak"
                                 :max="today()->toDateString()" :value="old('starts_on', today()->toDateString())" required />
-                            <x-portal-date id="issue-expiry" name="expires_on" label="Berlaku sampai"
+                            <x-portal-date id="issue-expiry" name="expires_on" label="Keanggotaan berlaku sampai"
                                 :min="today()->toDateString()" :value="old('expires_on')" />
-                            <p class="intro">Kosongkan tanggal akhir untuk memakai masa berlaku {{ config('aai.card_validity_years') }} tahun sejak tanggal mulai.</p>
+                            <p class="intro">Tanggal ini dicatat untuk keanggotaan. Kosongkan tanggal akhir untuk memakai durasi {{ config('aai.membership_validity_years') }} tahun sejak tanggal mulai.</p>
                             <div class="actions"><button class="btn btn-dark" type="submit">Terbitkan kartu</button></div>
                         </form>
                     @endif

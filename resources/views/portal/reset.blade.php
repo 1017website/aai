@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Atur kata sandi | AAI Officium Nobile')
+@section('title', 'Atur kata sandi | AAI')
 @section('content')
 @include('partials.heading', ['title' => 'Atur kata sandi baru'])
 <section class="content-section shell"><div class="form-card verification">

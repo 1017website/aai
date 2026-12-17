@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Aktivasi akun lama | AAI Officium Nobile')
+@section('title', 'Aktivasi akun lama | AAI')
 @section('content')
 @include('partials.heading', ['title' => 'Aktivasi akun lama', 'description' => 'Aktifkan akun portal satu kali menggunakan NIA. Tautan aktivasi dikirim ke email yang tercatat pada keanggotaan.'])
 <section class="content-section shell"><div class="form-card verification">

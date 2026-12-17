@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Konfirmasi email | AAI Officium Nobile')
+@section('title', 'Konfirmasi email | AAI')
 @section('content')
 @include('partials.heading', ['title' => 'Konfirmasi email', 'description' => 'Buka tautan yang dikirim ke email untuk melanjutkan ke portal.'])
 <section class="content-section shell"><div class="form-card verification">

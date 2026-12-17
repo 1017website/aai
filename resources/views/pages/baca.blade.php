@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', $article['title'].' | AAI Officium Nobile')
+@section('title', $article['title'].' | AAI')
 @section('description', $article['summary'])
 @section('content')
 @include('partials.heading', ['title' => $article['title'], 'description' => $article['summary'], 'category' => $article['category']])

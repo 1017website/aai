@@ -132,7 +132,7 @@ class StaffController extends Controller
 
                 $startsOn = isset($data['starts_on']) ? Carbon::parse($data['starts_on']) : today();
                 $expiresOn = isset($data['expires_on'])
-                    ? Carbon::parse($data['expires_on']) : $startsOn->copy()->addYearsNoOverflow(config('aai.card_validity_years'));
+                    ? Carbon::parse($data['expires_on']) : $startsOn->copy()->addYearsNoOverflow(config('aai.membership_validity_years'));
                 if ($expiresOn->isBefore(today())) {
                     throw ValidationException::withMessages(['expires_on' => 'Tanggal berlaku sampai harus hari ini atau sesudahnya.']);
                 }
@@ -169,7 +169,7 @@ class StaffController extends Controller
             $member->update(['starts_on' => $startsOn]);
         });
 
-        return back()->with('status', 'Tanggal mulai berlaku kartu telah disimpan.');
+        return back()->with('status', 'Tanggal mulai keanggotaan telah disimpan.');
     }
 
     public function payment(Request $request, Membership $member, Payment $payment)

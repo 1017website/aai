@@ -7,9 +7,9 @@ return [
             'logo' => ['Logo situs', 'aai-logo.svg', 'image'],
             'logo_alt' => ['Deskripsi logo', 'Logo Asosiasi Advokat Indonesia'],
             'brand_short' => ['Nama singkat', 'AAI'],
-            'brand_line' => ['Nama pada logo', 'Officium Nobile'],
-            'brand_name' => ['Nama organisasi', 'Asosiasi Advokat Indonesia Officium Nobile'],
-            'brand_caption' => ['Nama organisasi di footer', "Asosiasi Advokat Indonesia\nOfficium Nobile", 'textarea'],
+            'brand_line' => ['Nama pada logo', 'Asosiasi Advokat Indonesia'],
+            'brand_name' => ['Nama organisasi', 'Asosiasi Advokat Indonesia'],
+            'brand_caption' => ['Nama organisasi di footer', 'Asosiasi Advokat Indonesia', 'textarea'],
         ],
         'Header dan layanan' => [
             'office_location' => ['Lokasi di bagian atas', 'Sekretariat DPP, Jakarta'],

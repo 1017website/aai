@@ -1,5 +1,5 @@
 @extends('layouts.staff')
-@section('title', 'Hapus anggota | AAI Officium Nobile')
+@section('title', 'Hapus anggota | AAI')
 @section('content')
 @include('partials.staff-heading', ['title' => 'Hapus anggota'])
 <section class="panel stack">

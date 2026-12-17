@@ -23,7 +23,7 @@
     </style>
 </head>
 <body>
-    <div class="masthead">AAI Officium Nobile</div>
+    <div class="masthead">AAI</div>
     <div class="profile">
         <table role="presentation">
             <tr>

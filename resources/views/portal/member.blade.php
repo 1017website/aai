@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Keanggotaan saya | AAI Officium Nobile')
+@section('title', 'Keanggotaan saya | AAI')
 @push('scripts')
     <script defer src="{{ asset('aai/member-forms.js') }}"></script>
 @endpush
@@ -67,7 +67,7 @@
                     <section class="panel">
                         <h2>Kartu anggota</h2>
                         <div class="info-row"><span>NIA</span><strong>{{ $member->nia }}</strong></div>
-                        <div class="info-row"><span>Masa berlaku</span><strong>{{ $member->expires_on?->format('d/m/Y') ?? 'Belum tercatat' }}</strong></div>
+                        <div class="info-row"><span>Masa berlaku keanggotaan</span><strong>{{ $member->expires_on?->format('d/m/Y') ?? 'Belum tercatat' }}</strong></div>
                         <div class="actions"><a href="{{ route('member.card', $member) }}" class="btn btn-dark">Lihat kartu</a></div>
                     </section>
                 @endif

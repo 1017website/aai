@@ -46,18 +46,6 @@ class Membership extends Model
         return $this->stage === 'verified' && (bool) $this->card_token;
     }
 
-    public function cardValidityYears(): ?int
-    {
-        if (! $this->starts_on || ! $this->expires_on) {
-            return null;
-        }
-
-        $years = $this->expires_on->year - $this->starts_on->year;
-
-        return $years > 0 && $this->starts_on->copy()->addYearsNoOverflow($years)->isSameDay($this->expires_on)
-            ? $years : null;
-    }
-
     public function complete(bool $hasProfilePhoto): bool
     {
         // Profiles submitted before the latest diploma was required included a separate oath document.

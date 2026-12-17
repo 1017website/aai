@@ -1,5 +1,5 @@
 @extends(auth()->user()?->staff ? 'layouts.staff' : 'layouts.site')
-@section('title', $title.' | AAI Officium Nobile')
+@section('title', $title.' | AAI')
 @section('content')
 @include('partials.heading', ['title' => $title, 'category' => 'Pratinjau berkas'])
 <section class="content-section shell">

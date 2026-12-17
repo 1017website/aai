@@ -9,7 +9,7 @@
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
         <tr><td align="center" style="padding:24px 14px">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #d2dee6;border-radius:10px">
-                <tr><td style="background:#102637;color:#fff;font-size:15px;font-weight:bold;padding:16px 22px">AAI Officium Nobile</td></tr>
+                <tr><td style="background:#102637;color:#fff;font-size:15px;font-weight:bold;padding:16px 22px">AAI</td></tr>
                 <tr><td style="padding:22px">
                     <h1 style="margin:0 0 14px;font-size:22px;line-height:1.3">{{ $heading }}</h1>
                     <p style="margin:0 0 10px;line-height:1.55">Halo,</p>
@@ -19,7 +19,7 @@
                     </p>
                     <p style="margin:0 0 10px;line-height:1.55">Tautan ini berlaku selama {{ $expiresIn }} menit.</p>
                     <p style="margin:0 0 16px;line-height:1.55">{{ $ignoreNotice }}</p>
-                    <p style="margin:0;line-height:1.55">Salam,<br>Sekretariat AAI Officium Nobile</p>
+                    <p style="margin:0;line-height:1.55">Salam,<br>Sekretariat AAI</p>
                 </td></tr>
                 <tr><td style="padding:14px 22px;border-top:1px solid #d2dee6;color:#425768;font-size:13px;line-height:1.5">
                     Jika tombol tidak bisa dibuka, salin tautan berikut ke peramban Anda.<br>

@@ -11,8 +11,6 @@
 .directory-results .choice strong { overflow-wrap: anywhere; }
 .small-gap { gap: 8px; }
 .tabletools { align-items: end; margin-block: 14px; }
-.card-actions { margin-block: 16px; }
-.qrbox { width: 105px; height: 105px; }
 .field input[type="file"] { min-width: 0; width: 100%; }
 .portal-date, .portal-file { position: relative; min-width: 0; }
 .portal-date-face, .portal-file-face {
@@ -79,24 +77,9 @@
 .form-card input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible,
 button:focus-visible, summary:focus-visible { outline: 2px solid #a76520; outline-offset: 3px; }
 @media (max-width: 460px) {
-    .qrbox { width: 92px; height: 92px; }
     .statrow { grid-template-columns: 1fr; }
     .tabletools > .field { width: 100%; }
     .info-row { align-items: start; overflow-wrap: anywhere; }
-}
-@media print {
-    #member-card:not([data-printable-card]) { display: none !important; }
-    body.staff-shell:has([data-printable-card]) { display: block; }
-    body.staff-shell:has([data-printable-card]) > .staff-main { display: block !important; padding: 0; }
-    body:has([data-printable-card]) * { visibility: hidden; }
-    body [data-printable-card], body [data-printable-card] * { visibility: visible; }
-    [data-printable-card] {
-        position: absolute; inset: 8mm auto auto 8mm; width: 125mm;
-        height: auto; min-height: 54mm;
-        color: #111; border: 1px solid #333; background: #fff;
-        print-color-adjust: exact;
-    }
-    [data-printable-card] small, [data-printable-card] .cardlabel, [data-printable-card] .cardbrand { color: #111; }
 }
 .auth-side img { height: auto; aspect-ratio: 1; }
 @media (max-width: 1040px) {

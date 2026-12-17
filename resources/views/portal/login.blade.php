@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Portal Anggota | AAI Officium Nobile')
+@section('title', 'Portal Anggota | AAI')
 @section('content')
 <section class="content-section shell">
     <div class="login-layout">

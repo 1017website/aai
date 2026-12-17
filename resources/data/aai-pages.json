@@ -52,7 +52,7 @@
       },
       "bagian_utama_9": {
         "label": "Keterangan",
-        "default": "Officium Nobile · Profesi mulia, tanggung jawab bersama.",
+        "default": "Profesi mulia, tanggung jawab bersama.",
         "type": "text",
         "group": "Bagian utama"
       },
@@ -178,7 +178,7 @@
       },
       "profil_organisasi_3": {
         "label": "Teks penekanan",
-        "default": "Officium Nobile",
+        "default": "Asosiasi Advokat Indonesia",
         "type": "text",
         "group": "Profil organisasi"
       },
@@ -376,13 +376,13 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "AAI Officium Nobile — Asosiasi Advokat Indonesia",
+        "default": "AAI — Asosiasi Advokat Indonesia",
         "type": "text",
         "group": "Info halaman"
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
+        "default": "Kenali Asosiasi Advokat Indonesia. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -405,7 +405,7 @@
       },
       "pembuka_halaman_3": {
         "label": "Paragraf",
-        "default": "Mengenal Asosiasi Advokat Indonesia Officium Nobile dan semangat di balik perjalanannya.",
+        "default": "Mengenal Asosiasi Advokat Indonesia dan semangat di balik perjalanannya.",
         "type": "textarea",
         "group": "Pembuka halaman"
       },
@@ -423,7 +423,7 @@
       },
       "isi_halaman_3": {
         "label": "Keterangan",
-        "default": "Officium Nobile",
+        "default": "Asosiasi Advokat Indonesia",
         "type": "text",
         "group": "Isi halaman"
       },
@@ -561,13 +561,13 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Tentang organisasi | AAI Officium Nobile",
+        "default": "Tentang organisasi | AAI",
         "type": "text",
         "group": "Info halaman"
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Kenali sejarah, visi, dan kepengurusan Asosiasi Advokat Indonesia Officium Nobile serta perannya dalam menjaga kehormatan profesi advokat.",
+        "default": "Kenali sejarah, visi, dan kepengurusan Asosiasi Advokat Indonesia serta perannya dalam menjaga kehormatan profesi advokat.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -656,7 +656,7 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Keanggotaan | AAI Officium Nobile",
+        "default": "Keanggotaan | AAI",
         "type": "text",
         "group": "Info halaman"
       },
@@ -727,7 +727,7 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Pendidikan profesi | AAI Officium Nobile",
+        "default": "Pendidikan profesi | AAI",
         "type": "text",
         "group": "Info halaman"
       },
@@ -822,7 +822,7 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Klinik hukum | AAI Officium Nobile",
+        "default": "Klinik hukum | AAI",
         "type": "text",
         "group": "Info halaman"
       },
@@ -857,7 +857,7 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Publikasi & panduan | AAI Officium Nobile",
+        "default": "Publikasi & panduan | AAI",
         "type": "text",
         "group": "Info halaman"
       },
@@ -958,13 +958,13 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Kontak sekretariat | AAI Officium Nobile",
+        "default": "Kontak sekretariat | AAI",
         "type": "text",
         "group": "Info halaman"
       },
       "meta_description": {
         "label": "Deskripsi untuk mesin pencari",
-        "default": "Temukan alamat kantor, telepon, dan email Sekretariat DPP Asosiasi Advokat Indonesia Officium Nobile di Jakarta.",
+        "default": "Temukan alamat kantor, telepon, dan email Sekretariat DPP Asosiasi Advokat Indonesia di Jakarta.",
         "type": "textarea",
         "group": "Info halaman"
       }
@@ -1017,19 +1017,19 @@
       },
       "isi_halaman_5": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil dan berkas pendukung.",
+        "default": "Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil dan berkas pendukung. Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.",
         "type": "textarea",
         "group": "Isi halaman"
       },
       "isi_halaman_6": {
         "label": "Pertanyaan",
-        "default": "Kapan kartu anggota bisa dilihat?",
+        "default": "Bagaimana cara melihat kartu dan mengecek masa berlakunya?",
         "type": "text",
         "group": "Isi halaman"
       },
       "isi_halaman_7": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.",
+        "default": "Setelah kartu diterbitkan, masuk ke Portal Anggota dan pilih Lihat kartu di halaman Keanggotaan saya. Pindai QR di sisi depan untuk memeriksa status aktif. Sisi belakang memuat periode kartu yang berlaku untuk semua anggota. Hubungi sekretariat untuk cetak kartu atau salinan PDF.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -1041,7 +1041,7 @@
       },
       "isi_halaman_9": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Halaman verifikasi menampilkan identitas profesi yang diizinkan untuk dibagikan. Nomor KTP, alamat rumah, dokumen, dan bukti pembayaran termasuk data terbatas.",
+        "default": "Pindai QR atau pilih Buka verifikasi pada tampilan kartu untuk memeriksa statusnya. Nama anggota tampil sesuai pengaturan privasi. Nomor KTP, alamat rumah, dokumen, dan bukti pembayaran termasuk data terbatas.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -1065,7 +1065,7 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Pusat bantuan | AAI Officium Nobile",
+        "default": "Pusat bantuan | AAI",
         "type": "text",
         "group": "Info halaman"
       },
@@ -1136,7 +1136,7 @@
       },
       "browser_title": {
         "label": "Judul di tab browser",
-        "default": "Privasi data | AAI Officium Nobile",
+        "default": "Privasi data | AAI",
         "type": "text",
         "group": "Info halaman"
       },

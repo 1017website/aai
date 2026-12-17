@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Pendaftaran anggota | AAI Officium Nobile')
+@section('title', 'Pendaftaran anggota | AAI')
 @section('content')
 @include('partials.heading', ['title' => 'Pendaftaran anggota', 'description' => 'Ajukan keanggotaan baru kepada sekretariat.'])
 <section class="content-section shell split">

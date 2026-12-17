@@ -1,0 +1,130 @@
+.membership-card-sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: clamp(16px, 2vw, 24px);
+    max-width: 880px;
+}
+
+.membership-card-side { margin: 0; min-width: 0; container-type: inline-size; }
+.membership-card-side figcaption { margin-bottom: 8px; color: #4a5d6a; font-size: .875rem; font-weight: 650; }
+
+.membership-card {
+    aspect-ratio: 85.6 / 53.98;
+    width: 100%;
+    display: grid;
+    overflow: hidden;
+    border-radius: 3.5% / 5.55%;
+    font-family: var(--sans);
+    line-height: 1.3;
+}
+
+.membership-card-front {
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 4.5cqw;
+    padding: 6.3cqw;
+    color: #fff;
+    background:
+        linear-gradient(90deg, #e6bd76 0 24%, #b58144 24% 48%, transparent 48%) bottom left / 100% 1.18cqw no-repeat,
+        linear-gradient(108deg, #0d2234 35%, #17354a 81%, #20445b);
+    position: relative;
+}
+
+.membership-card-front::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('assets/logo-light.png') right -13cqw bottom -21cqw / 68cqw auto no-repeat;
+    opacity: .09;
+    pointer-events: none;
+}
+
+.membership-card-front > * { position: relative; }
+.membership-card-issuer { display: flex; align-items: center; gap: 2.6cqw; }
+.membership-card-issuer img { width: 10.6cqw; height: 10.6cqw; flex: none; border-radius: 50%; background: white; padding: .55cqw; }
+.membership-card-issuer strong { display: block; font-size: 3.7cqw; font-weight: 750; }
+.membership-card-issuer span { color: #efc88d; font-size: 2.65cqw; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
+
+.membership-card-front-body { display: grid; grid-template-columns: minmax(0, 1fr) 23.5cqw; align-items: end; gap: 3.6cqw; }
+.membership-card-holder { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 2.7cqw; }
+.membership-card-holder.has-portrait { grid-template-columns: 17cqw minmax(0, 1fr); --name-size: 4.7cqw; }
+.membership-card-photo {
+    width: 17cqw;
+    height: 23.5cqw;
+    object-fit: cover;
+    border: .32cqw solid #ffffff7d;
+    border-radius: 1.4cqw;
+    background: #e4e9eb;
+}
+
+.membership-card-name {
+    margin: 0 0 3cqw;
+    color: #fff;
+    font: 600 var(--name-size, 5.7cqw) / 1.08 var(--serif);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+}
+
+.membership-card-name.long-name { font-size: 4.15cqw; }
+.membership-card-name.extended-name { font-size: 3.05cqw; }
+.membership-card-identity { margin: 0; display: flex; flex-wrap: wrap; gap: 1.5cqw 4cqw; }
+.membership-card-identity > div { max-width: 100%; }
+.membership-card-identity dt { color: #efc88d; font-size: 2.35cqw; font-weight: 650; }
+.membership-card-identity dd { margin: 0; font-size: 3.05cqw; font-weight: 650; overflow-wrap: anywhere; }
+
+.membership-card-back {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 3.6cqw;
+    padding: 6.3cqw;
+    background:
+        linear-gradient(90deg, #142f44 0 52%, #ad793d 52% 73%, #d4a665 73%) top left / 100% 1.18cqw no-repeat,
+        linear-gradient(130deg, #fffdfa 40%, #f0ebe0);
+    color: #152b3b;
+    box-shadow: inset 0 0 0 1px #d7d2c9;
+}
+
+.membership-card-back-heading { font-size: 4.2cqw; font-weight: 750; }
+.membership-card-period { align-self: center; max-width: 71cqw; }
+.membership-card-validity { margin: 0; font-size: 3.75cqw; font-weight: 700; line-height: 1.4; }
+.membership-card-validity time { white-space: nowrap; }
+.membership-card-instruction { margin: 2.3cqw 0 0; color: #475b68; font-size: 2.9cqw; }
+.membership-card-qr {
+    width: 23.5cqw;
+    height: 23.5cqw;
+    display: grid;
+    place-items: center;
+    padding: .7cqw;
+    border-radius: 1.5cqw;
+    background: white;
+    box-shadow: 0 0 0 1px #152b3b18;
+}
+.membership-card-qr svg { width: 100%; height: 100%; }
+.membership-card-website { color: #405463; font-size: 2.65cqw; font-weight: 700; }
+.card-actions { margin-block: 16px; }
+
+@page aai-card {
+    size: 85.60mm 53.98mm;
+    margin: 0;
+}
+
+@media print {
+    .membership-card-sheet:not([data-printable-card]) { display: none !important; }
+    body.staff-shell:has([data-printable-card]) { display: block; margin: 0; min-height: 0; }
+    body.staff-shell:has([data-printable-card]) > .staff-main {
+        display: block !important;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+    body.staff-shell:has([data-printable-card]) .staff-main > :not(.membership-card-page),
+    .membership-card-page > :not([data-printable-card]),
+    [data-printable-card] figcaption { display: none !important; }
+    [data-printable-card] { display: block; max-width: none; }
+    [data-printable-card] .membership-card-side { page: aai-card; width: 85.60mm; break-inside: avoid; }
+    [data-printable-card] .membership-card-side + .membership-card-side { break-before: page; }
+    [data-printable-card] .membership-card {
+        width: 85.60mm;
+        height: 53.98mm;
+        print-color-adjust: exact;
+    }
+}

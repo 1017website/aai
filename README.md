@@ -1,4 +1,4 @@
-# AAI Officium Nobile
+# Asosiasi Advokat Indonesia
 
 Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan template PHP AAI yang dipindahkan ke Blade. CSS, gambar dan font disajikan langsung dari public/aai. Composer diperlukan untuk Laravel. Aset frontend tidak memerlukan build Node.js.
 
@@ -24,13 +24,11 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 ### Masa berlaku dan cetak kartu
 
 1. Buka **Sekretariat → Pengajuan** dan pilih pengajuan yang menunggu verifikasi akhir.
-2. Pada bagian **Verifikasi akhir**, isi **NIA resmi** dan **Berlaku sejak**. Tanggal mulai dapat diisi dengan hari ini atau tanggal sebelumnya.
-3. Isi **Berlaku sampai** untuk menentukan tanggal akhir sendiri atau kosongkan untuk memakai durasi bawaan lima tahun. Jika tanggal mulai adalah 18 September 2026 dan tanggal akhir dikosongkan, sistem menyimpan 18 September 2031 sebagai tanggal akhir.
-4. Pilih **Terbitkan kartu**. Tanggal yang dicetak diambil dari data masing-masing anggota. Kartu menampilkan jumlah tahun bila kedua tanggal membentuk masa berlaku dalam hitungan tahun penuh.
+2. Pada bagian **Verifikasi akhir**, isi **NIA resmi** dan **Keanggotaan berlaku sejak**. Isi **Keanggotaan berlaku sampai** untuk menentukan akhir keanggotaan atau kosongkan untuk memakai durasi lima tahun dari tanggal mulai.
+3. Pilih **Terbitkan kartu**. Sisi depan memuat identitas anggota dan QR verifikasi. Sisi belakang memuat periode **18 September 2026 sampai 18 September 2031** yang berlaku untuk semua kartu portal.
 
-- Untuk melengkapi tanggal mulai kartu yang sudah terbit, buka detail akun portal melalui **Sekretariat → Anggota**. Isi **Berlaku sejak** di bagian **Tanggal mulai kartu**, lalu pilih **Simpan tanggal mulai**. Jika tanggal mulai belum tercatat, kartu menampilkan tanggal akhir yang tersimpan.
-- Untuk perpanjangan yang diproses di luar portal, buka detail anggota terverifikasi dan isi **Perpanjang masa berlaku**. Kartu dan hasil pemindaian QR memakai tanggal akhir terbaru. Perubahan tanggal perpanjangan dan ID petugas dicatat di log aplikasi.
-- Anggota membuka kartu melalui **Keanggotaan saya → Lihat kartu**. Petugas sekretariat memilih **Lihat dan cetak kartu → Cetak kartu** untuk mencetak atau menyimpan PDF melalui dialog cetak browser.
+- Sesuaikan catatan tanggal mulai di bagian **Tanggal mulai keanggotaan** pada detail akun portal. Untuk perpanjangan, gunakan **Perpanjang masa berlaku**. Hasil pemindaian QR memeriksa status anggota dan periode kartu. Tanggal perpanjangan dan ID petugas dicatat di log aplikasi.
+- Anggota membuka kartu melalui **Keanggotaan saya → Lihat kartu**. Di sekretariat, pilih **Lihat dan cetak kartu → Cetak kedua sisi**. PDF berisi dua halaman berukuran 85,60 × 53,98 mm, dengan sisi depan di halaman pertama. Gunakan skala 100% saat mencetak ke media kartu.
 
 ## CMS Situs
 

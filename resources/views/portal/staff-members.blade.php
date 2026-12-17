@@ -1,5 +1,5 @@
 @extends('layouts.staff')
-@section('title', 'Daftar anggota | AAI Officium Nobile')
+@section('title', 'Daftar anggota | AAI')
 @section('content')
 @include('partials.staff-heading', [
     'title' => 'Daftar anggota',

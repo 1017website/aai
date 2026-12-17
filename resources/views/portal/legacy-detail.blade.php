@@ -1,5 +1,5 @@
 @extends('layouts.staff')
-@section('title', 'Detail anggota | AAI Officium Nobile')
+@section('title', 'Detail anggota | AAI')
 @section('content')
 @include('partials.staff-heading', ['title' => $name,
     'actionUrl' => $account?->hasIssuedCard() ? route('staff.members.card', ['member' => $account, 'dari' => 'arsip']) : null,

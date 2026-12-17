@@ -70,7 +70,7 @@ class SiteSeoTest extends TestCase
 
     public function test_legacy_default_description_changes_without_overwriting_custom_cms_content(): void
     {
-        $oldDefault = config('aai_site.description');
+        $oldDefault = 'Kenali Asosiasi Advokat Indonesia Officium Nobile. Jelajahi organisasi, pendidikan profesi, dan layanan keanggotaan AAI.';
         SiteContentEntry::create(['key' => 'page:organisasi', 'data' => [
             'meta_description' => $oldDefault, 'browser_title' => 'Judul organisasi khusus',
         ]]);
@@ -83,5 +83,29 @@ class SiteSeoTest extends TestCase
         $this->assertStringContainsString('Kenali sejarah, visi, dan kepengurusan', $content->page('organisasi')['meta_description']);
         $this->assertSame('Judul organisasi khusus', $content->page('organisasi')['browser_title']);
         $this->assertSame('Deskripsi kontak khusus.', $content->page('kontak')['meta_description']);
+    }
+
+    public function test_stored_site_and_publication_copy_use_the_updated_aai_name(): void
+    {
+        SiteContentEntry::create(['key' => 'page:tampilan-umum', 'data' => [
+            'brand_line' => 'Oficium Nobile', 'brand_name' => 'Asosiasi Advokat Indonesia Officium Nobile',
+            'help' => 'Bantuan Anggota',
+        ]]);
+        SiteContentEntry::create(['key' => 'page:beranda', 'data' => ['browser_title' => 'Beranda | AAI Officium Nobile']]);
+        $article = Publication::create([
+            'slug' => 'kabar-aai', 'title' => 'Kabar AAI OFFICIUM NOBILE', 'category' => 'Berita',
+            'image' => 'desk', 'summary' => 'Kegiatan AAI Officium Nobile.',
+            'body' => 'Isi artikel.', 'sections' => [['Judul', 'Berita Asosiasi Advokat Indonesia Officium Nobile.']],
+            'is_published' => true,
+        ]);
+
+        $migration = require database_path('migrations/2026_12_18_000000_refresh_aai_branding.php');
+        $migration->up();
+
+        $this->get(route('beranda'))->assertOk()
+            ->assertSee('<title>Beranda | AAI</title>', false)->assertSee('Bantuan Anggota')
+            ->assertDontSee('Officium Nobile')->assertDontSee('Oficium Nobile');
+        $this->get(route('baca', $article->slug))->assertOk()
+            ->assertSee('Berita Asosiasi Advokat Indonesia.')->assertDontSee('Officium Nobile');
     }
 }

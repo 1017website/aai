@@ -1,5 +1,5 @@
 @extends('layouts.site')
-@section('title', 'Detail direktori anggota | AAI Officium Nobile')
+@section('title', 'Detail direktori anggota | AAI')
 @section('content')
 @include('partials.heading', ['title' => $name, 'category' => 'Direktori anggota'])
 <section class="content-section shell">

@@ -17,7 +17,7 @@
     <aside class="staff-sidebar">
         <a href="{{ route('sekretariat') }}" class="staff-brand">
             <img src="{{ asset('aai/assets/aai-logo.svg') }}" width="40" height="40" alt="">
-            <span><strong>Sekretariat</strong><small>AAI Officium Nobile</small></span>
+            <span><strong>Sekretariat</strong><small>AAI</small></span>
         </a>
         @php
             $detail = request()->routeIs('staff.show', 'staff.members.card');

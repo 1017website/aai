@@ -11,4 +11,4 @@ Tautan ini berlaku selama {{ $expiresIn }} menit.
 {{ $ignoreNotice }}
 
 Salam,
-Sekretariat AAI Officium Nobile
+Sekretariat AAI
