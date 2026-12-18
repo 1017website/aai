@@ -29,6 +29,7 @@ class AccountController extends Controller
         }
 
         $request->session()->regenerate();
+        $request->session()->put('portal_session_version', Auth::user()->portal_session_version);
 
         return redirect()->intended(route('dashboard'));
     }
@@ -96,7 +97,15 @@ class AccountController extends Controller
 
     public function confirmEmail(EmailVerificationRequest $request)
     {
-        $request->fulfill();
+        $user = DB::transaction(function () use ($request) {
+            $user = User::lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless(hash_equals(sha1($user->getEmailForVerification()), (string) $request->route('hash')), 403);
+            $request->setUserResolver(fn () => $user);
+            $request->fulfill();
+
+            return $user;
+        });
+        Auth::setUser($user);
 
         return to_route('dashboard');
     }
@@ -151,6 +160,7 @@ class AccountController extends Controller
             $number = $legacy->number($record);
             $issued = $number && $legacy->verified($record) && ! Membership::withTrashed()->where('nia', $number)->exists();
             $stage = $issued ? 'verified' : ($record->account_status === 'approved' ? 'profile' : 'screen');
+            $city = $legacy->cityLabel($legacy->cityLabels(), $record->user_address_office_city, $record->user_address_home_city);
             $user = User::create(['name' => Str::limit($legacy->name($record), 200, ''), 'email' => $email, 'password' => $data['password']]);
             $user->markEmailAsVerified();
             $user->membership()->create([
@@ -160,7 +170,7 @@ class AccountController extends Controller
                 'card_token' => $issued ? (string) Str::uuid() : null,
                 'expires_on' => $issued ? $legacy->expiry($record) : null,
                 'directory_visible' => ! $legacy->hidden($record),
-                'city' => Str::limit((string) ($record->user_address_office_city ?: $record->user_address_home_city), 100, ''),
+                'city' => $city === null ? null : Str::limit($city, 100, ''),
                 'office' => Str::limit((string) $record->user_address_office_name, 200, ''),
             ]);
         });
@@ -184,9 +194,14 @@ class AccountController extends Controller
             'password' => ['required', 'confirmed', PasswordRule::min(10)],
         ]);
         $data['email'] = mb_strtolower($data['email']);
-        $status = Password::reset($data, function (User $user, string $password) {
-            $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
-            event(new PasswordReset($user));
+        $status = DB::transaction(function () use ($data) {
+            // Serialize token use with staff replacing the account's email.
+            User::where('email', $data['email'])->lockForUpdate()->first(['id']);
+
+            return Password::reset($data, function (User $user, string $password) {
+                $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+                event(new PasswordReset($user));
+            });
         });
 
         if ($status !== Password::PasswordReset) {

@@ -9,12 +9,14 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MemberPdfController;
 use App\Http\Controllers\MemberReportController;
 use App\Http\Controllers\MembershipDeletionController;
+use App\Http\Controllers\MembershipEmailController;
 use App\Http\Controllers\MembershipRenewalController;
 use App\Http\Controllers\PublicationCmsController;
 use App\Http\Controllers\SiteCmsController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SitePopupController;
 use App\Http\Controllers\StaffController;
+use App\Http\Middleware\CurrentPortalSession;
 use App\Http\Middleware\PrivatePage;
 use App\Http\Middleware\Secretariat;
 use Illuminate\Http\Request;
@@ -38,7 +40,7 @@ Route::redirect('/about', '/organisasi#perjalanan-aai', 301);
 Route::redirect('/contact', '/kontak', 301);
 Route::redirect('/ppa', '/pendidikan', 301);
 
-Route::middleware(PrivatePage::class)->group(function () {
+Route::middleware([PrivatePage::class, CurrentPortalSession::class])->group(function () {
     Route::view('/verifikasi', 'portal.verify')->name('verifikasi');
     Route::post('/verifikasi', [CardController::class, 'verify'])->middleware('throttle:12,1')->name('verifikasi.search');
     Route::get('/verifikasi/kartu/{token}', [CardController::class, 'token'])->whereUuid('token')->middleware('throttle:20,1')->name('verifikasi.token');
@@ -93,6 +95,8 @@ Route::middleware(PrivatePage::class)->group(function () {
                 Route::get('/anggota/ekspor', [MemberReportController::class, 'export'])->name('staff.members.export');
                 Route::get('/anggota/{member}/kartu', [CardController::class, 'print'])->whereNumber('member')->name('staff.members.card');
                 Route::patch('/anggota/{member}/kartu', [StaffController::class, 'updateCardStart'])->whereNumber('member')->name('staff.members.card.update');
+                Route::patch('/anggota/{member}/email', [MembershipEmailController::class, 'update'])
+                    ->whereNumber('member')->middleware('throttle:10,1,portal-email')->name('staff.members.email');
                 Route::get('/anggota/{member}/pdf', [MemberPdfController::class, 'portal'])->whereNumber('member')->name('staff.members.pdf');
                 Route::get('/anggota/{member}/hapus', [MembershipDeletionController::class, 'confirmPortal'])->whereNumber('member')->name('staff.members.delete');
                 Route::delete('/anggota/{member}', [MembershipDeletionController::class, 'destroyPortal'])->whereNumber('member')->name('staff.members.destroy');

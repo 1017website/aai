@@ -128,17 +128,27 @@ class LegacyAai
 
     public function cityNames(): Collection
     {
-        return DB::table('city_code')->distinct()->orderBy('city')->pluck('city');
+        return DB::table('city_code')->distinct()->orderBy('city')->pluck('city')
+            ->map(fn ($city) => $this->cityLabel([], $city))->filter()->unique()->values();
     }
 
     public function cityLabels(): array
     {
         $labels = [];
         foreach (DB::table('city_code')->get(['city', 'city_code']) as $city) {
-            $labels[self::normalize($city->city)] = $city->city;
-            $code = trim((string) $city->city_code);
-            if ($code !== '') {
-                $labels[$code] = $city->city;
+            $name = $this->cityLabel([], $city->city);
+            if ($name === null) {
+                continue;
+            }
+
+            $labels[self::normalize($name)] = $name;
+            $code = Str::squish((string) $city->city_code);
+            if (preg_match('/\A([0-9]{2})[., -]?([0-9]{2})\z/', $code, $parts)) {
+                foreach (['.', '', ',', ' ', '-'] as $separator) {
+                    $labels[$parts[1].$separator.$parts[2]] = $name;
+                }
+            } elseif ($code !== '') {
+                $labels[self::normalize($code)] = $name;
             }
         }
 
@@ -147,7 +157,7 @@ class LegacyAai
 
     public function matchingCityKeys(array $labels, string $query): array
     {
-        return array_keys(array_filter($labels, fn (string $label) => mb_stripos($label, $query) !== false));
+        return array_map('strval', array_keys(array_filter($labels, fn (string $label) => mb_stripos($label, $query) !== false)));
     }
 
     public function cityLabel(array $labels, ?string ...$values): ?string
@@ -158,7 +168,7 @@ class LegacyAai
             if ($value !== '' && $label !== null) {
                 return $label;
             }
-            if ($value !== '' && $value !== '-' && ! is_numeric($value)) {
+            if (! is_numeric($value) && preg_match('/\p{L}/u', $value)) {
                 return $value;
             }
         }

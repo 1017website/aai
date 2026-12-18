@@ -40,20 +40,18 @@ class Membership extends Model
         return $this->stage === 'verified' && (bool) $this->card_token;
     }
 
+    public function canChangePortalEmail(): bool
+    {
+        return filled($this->nia) && $this->user?->staff === false;
+    }
+
     public function complete(bool $hasProfilePhoto): bool
     {
         // Profiles submitted before the latest diploma was required included a separate oath document.
         $hasAdditionalDocument = filled($this->latest_diploma)
             || ($this->stage === 'review' && filled($this->oath_document));
-        $hasDpcNames = filled($this->dpc_one) && filled($this->dpc_two)
-            && mb_strtolower($this->dpc_one) !== mb_strtolower($this->dpc_two);
-        $hasPreviousReferences = $this->stage === 'review' && blank($this->dpc_one) && blank($this->dpc_two)
-            && filled($this->reference_one) && filled($this->reference_two)
-            && mb_strtolower($this->reference_one) !== mb_strtolower($this->reference_two);
-
         return $hasProfilePhoto && $this->oath_on && filled($this->city) && filled($this->oath_location)
             && filled($this->office) && filled($this->identity) && filled($this->diploma)
-            && $hasAdditionalDocument && filled($this->bas_document)
-            && ($hasDpcNames || $hasPreviousReferences);
+            && $hasAdditionalDocument && filled($this->bas_document);
     }
 }

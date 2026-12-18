@@ -24,7 +24,7 @@
                 @foreach ($recent as $member)
                     <tr>
                         <td><strong>{{ $member->user->name }}</strong></td>
-                        <td>{{ $member->city ?: '—' }}</td>
+                        <td>{{ $citiesByMember[$member->id] ?? 'Belum tercatat' }}</td>
                         <td>{{ config('aai.stages.'.$member->stage) }}</td>
                         <td><a class="textlink" href="{{ route('staff.show', $member) }}">Periksa</a></td>
                     </tr>

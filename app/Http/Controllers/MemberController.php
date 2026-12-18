@@ -28,6 +28,7 @@ class MemberController extends Controller
 
         return view('portal.member', [
             'member' => $member,
+            'city' => $legacy->cityLabel($legacy->cityLabels(), $member->city),
             'cities' => $member->editable() ? $legacy->cityNames() : collect(),
             'hasProfilePhoto' => $legacy->hasProfilePhoto($member),
         ]);
@@ -41,13 +42,6 @@ class MemberController extends Controller
             'oath_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'oath_location' => ['required', 'string', 'max:150'],
             'office' => ['required', 'string', 'max:200'],
-            'dpc_one' => ['required', 'string', 'max:150'],
-            'dpc_two' => ['bail', 'required', 'string', 'max:150', function ($attribute, $value, $fail) use ($request) {
-                $firstDpc = $request->input('dpc_one');
-                if (is_string($firstDpc) && mb_strtolower($value) === mb_strtolower($firstDpc)) {
-                    $fail('Nama DPC 2 harus berbeda dari nama DPC 1.');
-                }
-            }],
             'photo' => [$legacy->hasProfilePhoto($member) ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'identity' => [blank($member->identity) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
             'diploma' => [blank($member->diploma) ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192'],
@@ -62,8 +56,6 @@ class MemberController extends Controller
             'oath_on' => 'tanggal sumpah advokat',
             'oath_location' => 'tempat pengambilan sumpah',
             'office' => 'nama kantor',
-            'dpc_one' => 'nama DPC 1',
-            'dpc_two' => 'nama DPC 2',
             'photo' => 'foto profil',
             'identity' => 'KTP',
             'diploma' => 'ijazah Sarjana Hukum',

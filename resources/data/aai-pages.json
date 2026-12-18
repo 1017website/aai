@@ -602,7 +602,7 @@
       },
       "isi_halaman_2": {
         "label": "Paragraf · Pendaftaran",
-        "default": "Sebutkan nama DPC saat mendaftar. Anggota lama dapat mencantumkan NIA yang telah dimiliki. Untuk calon anggota baru, siapkan dua nama DPC.",
+        "default": "Calon anggota baru memilih kota atau kabupaten cabang pada formulir pendaftaran. Anggota lama menggunakan NIA untuk meminta tautan aktivasi.",
         "type": "textarea",
         "group": "Isi halaman"
       },
@@ -1011,7 +1011,7 @@
       },
       "isi_halaman_3": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Anggota lama menyertakan NIA yang sudah dimiliki. Calon anggota baru menyiapkan dua nama DPC.",
+        "default": "Anggota lama menggunakan NIA untuk mengaktifkan akun. Calon anggota baru mengisi formulir pendaftaran dan memilih kota atau kabupaten cabang.",
         "type": "textarea",
         "group": "Isi halaman"
       },

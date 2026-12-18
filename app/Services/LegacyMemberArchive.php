@@ -120,11 +120,13 @@ class LegacyMemberArchive
                     'birth_date', 'user_registered', '_um_verified_date', 'user_oath_date',
                     'user_payment_date', 'user_payment_date_ext' => $this->date($raw),
                     'account_status' => $this->status($record),
-                    'user_board_area' => $legacy->cityLabel($cities + self::PROVINCES, $raw) ?? $raw,
+                    'user_board_area' => $legacy->cityLabel($cities + self::PROVINCES, $raw),
                     'user_expiry_date' => $legacy->expiry($record)?->format('d/m/Y'),
                     'hide_in_members' => $legacy->hidden($record) ? 'Disembunyikan' : 'Tidak ditandai tersembunyi',
-                    'user_address_home_city', 'user_address_office_city' => $legacy->cityLabel($cities, $raw) ?? $raw,
-                    'user_address_home_province', 'user_address_office_province' => self::PROVINCES[trim((string) $raw)] ?? $raw,
+                    'user_address_home_city', 'user_address_office_city' => $legacy->cityLabel($cities, $raw),
+                    'user_address_home_province', 'user_address_office_province' => $legacy->cityLabel(self::PROVINCES, $raw),
+                    'user_address_home_district', 'user_address_office_district',
+                    'user_address_home_urban', 'user_address_office_urban' => $legacy->cityLabel([], $raw),
                     default => $raw,
                 };
                 $value = $this->text($value);

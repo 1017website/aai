@@ -27,11 +27,13 @@ class StaffController extends Controller
         $memberCount = $legacy->members()->count()
             + Membership::whereNull('legacy_id')->where('stage', 'verified')->count();
         $recent = Membership::with('user')->whereIn('stage', ['screen', 'review'])->latest('id')->limit(5)->get();
+        $cityLabels = $legacy->cityLabels();
+        $citiesByMember = $recent->mapWithKeys(fn (Membership $member) => [$member->id => $legacy->cityLabel($cityLabels, $member->city)]);
 
-        return view('portal.staff', compact('counts', 'memberCount', 'recent'));
+        return view('portal.staff', compact('counts', 'memberCount', 'recent', 'citiesByMember'));
     }
 
-    public function applications(Request $request)
+    public function applications(Request $request, LegacyAai $legacy)
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -39,23 +41,26 @@ class StaffController extends Controller
         ]);
         $query = $data['q'] ?? '';
         $stage = $data['stage'] ?? '';
+        $cityLabels = $legacy->cityLabels();
         $members = Membership::with('user');
         if ($query !== '') {
-            $this->searchMembers($members, $query);
+            $this->searchMembers($members, $query, $legacy->matchingCityKeys($cityLabels, $query));
         }
         if ($stage !== '') {
             $members->where('stage', $stage);
         }
         $members = $members->latest('id')->paginate(20)->withQueryString();
+        $citiesByMember = $members->getCollection()->mapWithKeys(fn (Membership $member) => [$member->id => $legacy->cityLabel($cityLabels, $member->city)]);
 
-        return view('portal.staff-applications', compact('members', 'query', 'stage'));
+        return view('portal.staff-applications', compact('members', 'query', 'stage', 'citiesByMember'));
     }
 
-    private function searchMembers(Builder $members, string $query): void
+    private function searchMembers(Builder $members, string $query, array $cityKeys): void
     {
         $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
         $members->where(fn ($q) => $q->whereRaw("nia LIKE ? ESCAPE '!'", [$pattern])
             ->orWhereRaw("city LIKE ? ESCAPE '!'", [$pattern])
+            ->orWhereIn(DB::raw('UPPER(TRIM(city))'), $cityKeys)
             ->orWhereHas('user', fn ($u) => $u->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])));
     }
 
@@ -64,10 +69,11 @@ class StaffController extends Controller
         $member->load('user');
 
         $record = $member->legacy_id ? $legacy->activatable()->where('ID', $member->legacy_id)
-            ->first(['ID', '_user_member_id', 'user_member_id', 'profile_photo']) : null;
+            ->first(['ID', '_user_member_id', 'user_member_id', 'profile_photo', 'user_address_office_city', 'user_address_home_city']) : null;
 
         return view('portal.review', [
             'member' => $member,
+            'city' => $legacy->cityLabel($legacy->cityLabels(), $member->city, $record?->user_address_office_city, $record?->user_address_home_city),
             'hasLegacyPhoto' => $record?->profile_photo && $legacy->photo($record->ID, $record->profile_photo),
             'suggestedNia' => $record ? $legacy->number($record) : null,
         ]);

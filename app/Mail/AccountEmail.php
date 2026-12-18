@@ -33,7 +33,7 @@ class AccountEmail extends Mailable
     {
         return new self(
             'Verifikasi alamat email AAI',
-            'Terima kasih sudah mendaftar sebagai calon anggota AAI. Verifikasi alamat email Anda untuk melihat status pendaftaran di portal.',
+            'Verifikasi alamat email ini untuk mengakses Portal Anggota AAI.',
             'Verifikasi email',
             $url,
             (int) config('auth.verification.expire', 60),

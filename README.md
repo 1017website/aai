@@ -13,7 +13,7 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 
 ## Alur operasional
 
-- Anggota baru mengonfirmasi email, menunggu peninjauan awal, melengkapi profil dan berkas, lalu mengajukan kartu tanpa biaya. Profil memuat dua nama DPC. Berkas profil mencakup KTP, foto, ijazah Sarjana Hukum, ijazah pendidikan terakhir, dan BAS (Berita Acara Sumpah) terbaru dalam format PDF. Berkas yang sudah tersimpan dapat digunakan kembali. Rujukan kota berasal dari city_code.
+- Anggota baru mengonfirmasi email, menunggu peninjauan awal, melengkapi profil dan berkas, lalu mengajukan kartu tanpa biaya. Berkas profil mencakup KTP, foto, ijazah Sarjana Hukum, ijazah pendidikan terakhir, dan BAS (Berita Acara Sumpah) terbaru dalam format PDF. Berkas yang sudah tersimpan dapat digunakan kembali. Rujukan kota atau kabupaten cabang berasal dari city_code.
 - Anggota lama meminta aktivasi dengan NIA. Tautan bertanda tangan dikirim ke email lama yang tercatat. Nomor yang ambigu dan data tanpa NIA atau email yang sesuai perlu diperiksa sekretariat. Profil peserta PPA tidak digunakan untuk membuat akun anggota.
 - Petugas mengelola persetujuan awal, permintaan revisi, penerbitan kartu, dan publikasi.
 - Pendaftaran, penerbitan kartu, dan perpanjangan keanggotaan tidak dipungut biaya. Petugas memperbarui masa berlaku dari detail anggota.

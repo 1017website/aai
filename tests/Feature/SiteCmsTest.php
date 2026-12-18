@@ -23,6 +23,7 @@ class SiteCmsTest extends TestCase
             'key' => 'page:keanggotaan',
             'data' => [
                 'isi_halaman_1' => 'Mendaftar melalui DPC',
+                'isi_halaman_2' => 'Sebutkan nama DPC saat mendaftar. Anggota lama dapat mencantumkan NIA yang telah dimiliki. Untuk calon anggota baru, siapkan dua nama DPC.',
                 'isi_halaman_4' => 'Identitas, riwayat hidup, dan foto profil formal.',
                 'isi_halaman_5' => 'Ijazah Sarjana Hukum serta dokumen pengangkatan dan sumpah advokat.',
                 'isi_halaman_6' => 'Bukti pembayaran iuran sesuai petunjuk sekretariat.',
@@ -32,16 +33,22 @@ class SiteCmsTest extends TestCase
         ]);
         SiteContentEntry::create([
             'key' => 'page:bantuan',
-            'data' => ['isi_halaman_7' => 'Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pemeriksaan pembayaran merupakan bagian tersendiri dalam proses ini.'],
+            'data' => [
+                'isi_halaman_3' => 'Anggota lama menyertakan NIA yang sudah dimiliki. Calon anggota baru menyiapkan dua nama DPC.',
+                'isi_halaman_7' => 'Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pemeriksaan pembayaran merupakan bagian tersendiri dalam proses ini.',
+            ],
         ]);
         $migration = require database_path('migrations/2026_12_17_000001_refresh_membership_document_copy.php');
         $migration->up();
         $migration = require database_path('migrations/2026_12_17_000003_refresh_membership_and_help_copy.php');
         $migration->up();
+        $migration = require database_path('migrations/2026_12_18_000002_refresh_branch_registration_copy.php');
+        $migration->up();
 
         $this->get(route('keanggotaan'))->assertOk()
             ->assertSee('Mendaftar melalui website aai.id')
-            ->assertSee('siapkan dua nama DPC.')
+            ->assertSee('memilih kota atau kabupaten cabang pada formulir pendaftaran')
+            ->assertDontSee('dua nama DPC')
             ->assertSee('KTP dan foto profil formal.')
             ->assertSee('Ijazah Sarjana Hukum dan ijazah kelanjutan')
             ->assertSee('Berita Acara Sumpah (BAS) terbaru')
@@ -50,6 +57,8 @@ class SiteCmsTest extends TestCase
             ->assertSee('Anggota yang terverifikasi dapat melihat kartu dan membagikan tautan profil profesinya.')
             ->assertDontSee('pemeriksaan pembayaran')->assertDontSee('riwayat hidup');
         $this->get(route('bantuan'))->assertOk()
+            ->assertSee('Anggota lama menggunakan NIA untuk mengaktifkan akun.')
+            ->assertDontSee('dua nama DPC')
             ->assertSee('Pendaftaran, penerbitan kartu, dan perpanjangan keanggotaan tidak dipungut biaya.');
     }
 

@@ -42,8 +42,8 @@
                 <h2>Data anggota</h2>
                 @foreach (['Email portal' => $member->user->email, 'Konfirmasi email' => $member->user->hasVerifiedEmail() ? 'Sudah dikonfirmasi' : 'Belum dikonfirmasi',
                     'Tahap' => config('aai.stages.'.$member->stage), 'Asal' => $member->legacy_id ? 'Data lama' : 'Pendaftaran baru',
-                    'Kota' => $member->city,'Tempat sumpah' => $member->oath_location, 'Tanggal sumpah' => $member->oath_on?->format('d/m/Y'),
-                    'Kantor' => $member->office, 'Nama DPC 1' => $member->dpc_one, 'Nama DPC 2' => $member->dpc_two,
+                    'Kota' => $city ?? 'Belum tercatat', 'Tempat sumpah' => $member->oath_location, 'Tanggal sumpah' => $member->oath_on?->format('d/m/Y'),
+                    'Kantor' => $member->office,
                     'NIA' => $member->nia, 'Masa berlaku keanggotaan' => $member->expires_on?->format('d/m/Y')] as $label => $value)
                     <div class="info-row"><span>{{ $label }}</span><strong>{{ $value ?: '—' }}</strong></div>
                 @endforeach
@@ -62,6 +62,11 @@
                     @endforeach
                 </div>
             </section>
+            @if ($member->canChangePortalEmail())
+                @include('partials.staff-portal-email', [
+                    'updateEmailUrl' => route('staff.members.email', ['member' => $member, 'dari' => request()->query('dari')] + $filters),
+                ])
+            @endif
             @if (in_array($member->stage, ['screen', 'review'], true))
                 <section class="panel">
                     <h2>{{ $member->stage === 'screen' ? 'Peninjauan awal' : 'Verifikasi akhir' }}</h2>

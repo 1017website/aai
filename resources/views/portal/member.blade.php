@@ -14,7 +14,7 @@
                 <section class="panel">
                     <h2>Status keanggotaan</h2>
                     <div class="info-row"><span>Tahap saat ini</span><strong>{{ config('aai.stages.'.$member->stage) }}</strong></div>
-                    <div class="info-row"><span>Cabang</span><strong>{{ $member->city ?: 'Belum tercatat' }}</strong></div>
+                    <div class="info-row"><span>Cabang</span><strong>{{ $city ?? 'Belum tercatat' }}</strong></div>
                     @if ($member->note)<p class="inline-note preserve-lines">{{ $member->note }}</p>@endif
                     @if ($hasProfilePhoto)
                         <a class="portal-photo-link" href="{{ route('member.file', [$member, 'photo', 'pratinjau' => 1]) }}"
@@ -30,13 +30,11 @@
                         <form method="post" enctype="multipart/form-data" action="{{ route('member.profile') }}" class="stack" data-member-form>
                             @csrf
                             <div class="form-grid">
-                                @include('partials.city-options', ['selectedCity' => old('city', $member->city)])
+                                @include('partials.city-options', ['selectedCity' => old('city', $city)])
                                 <x-portal-date name="oath_on" label="Tanggal sumpah advokat"
                                     :max="today()->toDateString()" :value="old('oath_on', $member->oath_on?->toDateString())" required />
                                 <label class="field">Tempat pengambilan sumpah<input name="oath_location" maxlength="150" value="{{ old('oath_location', $member->oath_location) }}" required></label>
                                 <label class="field">Nama kantor<input name="office" maxlength="200" value="{{ old('office', $member->office) }}" required></label>
-                                <label class="field">Nama DPC 1<input name="dpc_one" maxlength="150" value="{{ old('dpc_one', $member->dpc_one) }}" required></label>
-                                <label class="field">Nama DPC 2<input name="dpc_two" maxlength="150" value="{{ old('dpc_two', $member->dpc_two) }}" required></label>
                                 <x-portal-file name="photo" label="Foto profil"
                                     :required="! $hasProfilePhoto"
                                     accept="image/jpeg,image/png,image/webp" formats="JPG, PNG, atau WebP · Maks. 4 MB" />
