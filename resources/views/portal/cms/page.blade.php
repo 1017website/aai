@@ -1,5 +1,10 @@
 @extends('layouts.staff')
 @section('title', 'Edit '.$definition['label'].' | AAI')
+@if ($page === 'kontak')
+    @push('scripts')
+        <script defer src="{{ asset('aai/cms-addresses.js') }}"></script>
+    @endpush
+@endif
 @section('content')
 @include('partials.staff-heading', ['title' => 'Edit '.$definition['label']])
 @include('portal.cms.tabs')
@@ -8,7 +13,7 @@
     @csrf
     @method('PUT')
     @foreach (collect($definition['fields'])->groupBy('group', true) as $group => $fields)
-        <details class="panel cms-fields" @if ($loop->first || $fields->keys()->contains(fn ($key) => $errors->has('copy.'.$key) || $errors->has('uploads.'.$key))) open @endif>
+        <details class="panel cms-fields" @if ($loop->first || $fields->keys()->contains(fn ($key) => $errors->hasAny(['copy.'.$key, 'copy.'.$key.'.*', 'uploads.'.$key]))) open @endif>
             <summary>{{ $group }}</summary>
             <div class="form-grid">
                 @foreach ($fields as $key => $field)
@@ -26,6 +31,8 @@
                                 <label class="field">Atau unggah gambar baru<input type="file" name="uploads[{{ $key }}]" accept="image/jpeg,image/png,image/webp"></label>
                             </div>
                         </div>
+                    @elseif ($field['type'] === 'address_list')
+                        @include('portal.cms.addresses', ['addresses' => $value])
                     @elseif ($field['type'] === 'textarea')
                         <label class="field span2">{{ $field['label'] }}<textarea name="copy[{{ $key }}]" rows="3" maxlength="6000" required>{{ $value }}</textarea></label>
                     @else

@@ -897,19 +897,19 @@
         "group": "Isi halaman"
       },
       "isi_halaman_2": {
-        "label": "Keterangan",
+        "label": "Alamat utama · Baris 1",
         "default": "Gran Rubina Business Park, Lantai 20, Suite A",
         "type": "text",
         "group": "Isi halaman"
       },
       "isi_halaman_3": {
-        "label": "Keterangan",
+        "label": "Alamat utama · Baris 2",
         "default": "Kawasan Rasuna Epicentrum, Jl. HR. Rasuna Said Kav. C-22",
         "type": "text",
         "group": "Isi halaman"
       },
       "isi_halaman_4": {
-        "label": "Keterangan",
+        "label": "Alamat utama · Baris 3",
         "default": "Jakarta Selatan 12940",
         "type": "text",
         "group": "Isi halaman"
@@ -921,7 +921,7 @@
         "group": "Isi halaman"
       },
       "isi_halaman_6": {
-        "label": "Alamat tautan eksternal",
+        "label": "Tautan peta alamat utama",
         "default": "https://www.google.com/maps/search/?api=1&query=Gran+Rubina+Business+Park+Jakarta",
         "type": "url",
         "group": "Isi halaman"
@@ -931,6 +931,12 @@
         "default": "Lihat peta",
         "type": "text",
         "group": "Isi halaman"
+      },
+      "additional_addresses": {
+        "label": "Alamat tambahan",
+        "default": [],
+        "type": "address_list",
+        "group": "Alamat tambahan"
       },
       "email": {
         "label": "Email sekretariat",

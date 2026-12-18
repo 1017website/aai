@@ -117,6 +117,39 @@ class SiteCmsTest extends TestCase
         $this->assertArrayNotHasKey('klinik', $settings->navigation());
     }
 
+    public function test_contact_page_displays_only_configured_addresses(): void
+    {
+        $primary = 'Alamat utama yang sudah tersimpan';
+        SiteContentEntry::create(['key' => 'page:kontak', 'data' => ['isi_halaman_2' => $primary]]);
+        $contact = route('kontak');
+        $edit = route('staff.cms.pages.edit', 'kontak');
+        $update = route('staff.cms.pages.update', 'kontak');
+        $copy = app(SiteContent::class)->page('kontak');
+        unset($copy['additional_addresses']);
+
+        $response = $this->get($contact)->assertOk()->assertSee($primary);
+        $this->assertSame(1, substr_count($response->getContent(), 'class="contact-address"'));
+        $this->put($update, ['copy' => $copy])->assertRedirect(route('login'));
+
+        $staff = User::factory()->create(['staff' => true]);
+        $this->actingAs($staff)->get($edit)->assertOk()->assertSee('Tambah alamat');
+        $addresses = ['Alamat kantor kedua', "Alamat kantor ketiga\nLantai 2"];
+        $this->put($update, ['copy' => $copy + ['additional_addresses' => [null, $addresses[0], '  ', $addresses[1]]]])
+            ->assertRedirect($edit)->assertSessionHasNoErrors();
+        $this->get($edit)->assertOk()->assertSee($addresses[1]);
+        $response = $this->get($contact)->assertOk()->assertSeeInOrder([$primary, ...$addresses]);
+        $this->assertSame(3, substr_count($response->getContent(), 'class="contact-address"'));
+
+        $this->put($update, ['copy' => $copy + ['additional_addresses' => [['invalid']]]])
+            ->assertSessionHasErrors('copy.additional_addresses.0');
+        $this->put($update, ['copy' => $copy])->assertSessionHasNoErrors();
+        $this->get($contact)->assertSee($addresses[0]);
+
+        $this->put($update, ['copy' => $copy + ['additional_addresses' => [null]]])->assertSessionHasNoErrors();
+        $response = $this->get($contact)->assertOk()->assertSee($primary)->assertDontSee($addresses[0]);
+        $this->assertSame(1, substr_count($response->getContent(), 'class="contact-address"'));
+    }
+
     public function test_seeded_and_new_articles_can_be_managed_in_the_cms(): void
     {
         $staff = User::factory()->create(['staff' => true]);

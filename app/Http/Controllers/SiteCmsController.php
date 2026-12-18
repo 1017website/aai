@@ -58,8 +58,13 @@ class SiteCmsController extends Controller
                 'email' => ['required', 'email', 'max:254'],
                 'phone' => ['required', 'regex:/^\+?[0-9]{6,18}$/'],
                 'textarea' => ['required', 'string', 'max:6000'],
+                'address_list' => ['sometimes', 'array', 'list'],
                 default => ['required', 'string', 'max:300'],
             };
+            if ($field['type'] === 'address_list') {
+                $rules['copy.'.$key.'.*'] = ['nullable', 'string', 'max:6000'];
+                $labels['copy.'.$key.'.*'] = 'alamat tambahan';
+            }
             if ($field['type'] === 'image') {
                 $imageFields[] = $key;
                 $rules['uploads.'.$key] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
@@ -70,6 +75,11 @@ class SiteCmsController extends Controller
             $rules['uploads'] = ['sometimes', 'array:'.implode(',', $imageFields)];
         }
         $data = $request->validate($rules, [], $labels)['copy'];
+        foreach ($fields as $key => $field) {
+            if ($field['type'] === 'address_list') {
+                $data[$key] = array_values(array_filter($data[$key] ?? $current[$key], fn ($address) => filled($address)));
+            }
+        }
         $uploaded = [];
         try {
             foreach ($imageFields as $key) {
