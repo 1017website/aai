@@ -74,7 +74,7 @@ class CardController extends Controller
         $backUrl = match ($source) {
             'arsip' => $member->legacy_id ? route('staff.members.legacy.show', $member->legacy_id)
                 : route('staff.show', ['member' => $member, 'dari' => 'anggota']),
-            'anggota', 'iuran' => route('staff.show', ['member' => $member, 'dari' => $source]),
+            'anggota' => route('staff.show', ['member' => $member, 'dari' => $source]),
             default => route('staff.show', $member),
         };
 

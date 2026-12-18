@@ -50,7 +50,7 @@ class SiteCmsTest extends TestCase
             ->assertSee('Anggota yang terverifikasi dapat melihat kartu dan membagikan tautan profil profesinya.')
             ->assertDontSee('pemeriksaan pembayaran')->assertDontSee('riwayat hidup');
         $this->get(route('bantuan'))->assertOk()
-            ->assertSee('Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.');
+            ->assertSee('Pendaftaran, penerbitan kartu, dan perpanjangan keanggotaan tidak dipungut biaya.');
     }
 
     public function test_member_card_help_refreshes_saved_defaults_and_preserves_custom_copy(): void
@@ -58,13 +58,15 @@ class SiteCmsTest extends TestCase
         SiteContentEntry::create([
             'key' => 'page:bantuan',
             'data' => [
-                'isi_halaman_5' => 'Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil dan berkas pendukung.',
+                'isi_halaman_5' => 'Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil dan berkas pendukung. Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.',
                 'isi_halaman_6' => 'Kapan kartu anggota bisa dilihat?',
                 'isi_halaman_7' => 'Pratinjau kartu tersedia setelah sekretariat menyetujui verifikasi akhir. Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.',
                 'isi_halaman_10' => 'Bagaimana cara mengaktifkan akun di DPC?',
             ],
         ]);
         $migration = require database_path('migrations/2026_12_17_000005_refresh_member_card_help_copy.php');
+        $migration->up();
+        $migration = require database_path('migrations/2026_12_18_000001_refresh_membership_fee_copy.php');
         $migration->up();
 
         $this->get(route('bantuan'))->assertOk()
@@ -74,7 +76,7 @@ class SiteCmsTest extends TestCase
             ->assertSee('Sisi belakang memuat periode kartu yang berlaku untuk semua anggota')
             ->assertSee('Hubungi sekretariat untuk cetak kartu atau salinan PDF.')
             ->assertSee('Pindai QR atau pilih Buka verifikasi')
-            ->assertSee('Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.')
+            ->assertSee('Pendaftaran, penerbitan kartu, dan perpanjangan keanggotaan tidak dipungut biaya.')
             ->assertSee('Bagaimana cara mengaktifkan akun di DPC?');
     }
 

@@ -3,7 +3,6 @@
 @section('content')
 @php
     [$backRoute, $backLabel] = match (request()->query('dari')) {
-        'iuran' => ['staff.dues', 'Kembali ke iuran'],
         'anggota' => ['staff.members', 'Kembali ke anggota'],
         default => ['staff.applications', 'Kembali ke pengajuan'],
     };
@@ -18,7 +17,7 @@
         <a class="btn btn-line small" href="{{ route('staff.members.pdf', $member) }}">Unduh PDF</a>
     </div>
     @include('partials.feedback')
-    <div class="portalcols">
+    <div class="staff-review">
         <div class="stack">
             @if ($member->stage === 'verified')
                 @include('partials.staff-renewal', [
@@ -95,30 +94,6 @@
                 </section>
             @endif
         </div>
-        <aside class="panel">
-            <h2>Bukti iuran</h2>
-            @forelse ($member->payments as $payment)
-                <div class="info-row" id="iuran-{{ $payment->id }}">
-                    <a class="textlink" href="{{ route('payment.proof', $payment) }}" data-document-preview>Lihat bukti · {{ $payment->created_at->format('d/m/Y') }}</a>
-                    <strong>{{ config('aai.payments.'.$payment->status) }}</strong>
-                </div>
-                @if ($payment->note)<p class="inline-note preserve-lines">{{ $payment->note }}</p>@endif
-                @if ($payment->status === 'pending')
-                    <form class="stack small-gap" method="post" action="{{ route('staff.payment', [$member, $payment]) }}">
-                        @csrf
-                        @if ($member->stage === 'verified' && ! $payment->registration_payment)
-                            <x-portal-date :id="'renewal-expiry-'.$payment->id" name="expires_on" label="Tanggal berlaku baru jika disetujui"
-                                :min="\App\Services\MembershipRenewal::earliestDate($member->expires_on)->toDateString()"
-                                :value="old('expires_on')" />
-                        @endif
-                        <label class="field">Catatan jika bukti dikembalikan<textarea name="note" maxlength="1000" rows="2"></textarea></label>
-                        <div class="actions"><button class="btn btn-dark small" name="decision" value="paid" type="submit">Konfirmasi iuran</button><button class="btn btn-line small" name="decision" value="rejected" type="submit">Kembalikan bukti</button></div>
-                    </form>
-                @endif
-            @empty
-                <p class="intro">Belum ada bukti yang dikirim.</p>
-            @endforelse
-        </aside>
     </div>
 </section>
 @endsection

@@ -26,9 +26,8 @@
             $developer = auth()->user()->can('developer');
             $menu = [
                 ['sekretariat', 'Ringkasan', request()->routeIs('sekretariat')],
-                ['staff.applications', 'Pengajuan', request()->routeIs('staff.applications') || ($detail && !in_array($tab, ['iuran', 'anggota'], true))],
+                ['staff.applications', 'Pengajuan', request()->routeIs('staff.applications') || ($detail && $tab !== 'anggota')],
                 ['staff.members', 'Anggota', $detail ? $tab === 'anggota' : request()->routeIs('staff.members', 'staff.members.*')],
-                ['staff.dues', 'Iuran', request()->routeIs('staff.dues') || $tab === 'iuran'],
                 ['staff.cms.index', 'CMS Situs', request()->routeIs('staff.cms.*')],
             ];
             if ($developer) {

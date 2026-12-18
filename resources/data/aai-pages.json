@@ -1017,7 +1017,7 @@
       },
       "isi_halaman_5": {
         "label": "Paragraf · Pertanyaan anggota",
-        "default": "Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil dan berkas pendukung. Pendaftaran hingga penerbitan kartu awal tidak dipungut biaya.",
+        "default": "Sekretariat meninjau permohonan terlebih dahulu. Setelah disetujui, anggota melengkapi profil dan berkas pendukung. Pendaftaran, penerbitan kartu, dan perpanjangan keanggotaan tidak dipungut biaya.",
         "type": "textarea",
         "group": "Isi halaman"
       },

@@ -17,13 +17,12 @@
         <p class="staff-empty"><strong>Tidak ada pengajuan yang sesuai.</strong></p>
     @else
         <div class="tablebox" tabindex="0" aria-label="Daftar pengajuan" role="region">
-            <table><thead><tr><th scope="col">Nama</th><th scope="col">Kota</th><th scope="col">Status pengajuan</th><th scope="col">Iuran</th><th scope="col">Tindakan</th></tr></thead><tbody>
+            <table><thead><tr><th scope="col">Nama</th><th scope="col">Kota</th><th scope="col">Status pengajuan</th><th scope="col">Tindakan</th></tr></thead><tbody>
                 @foreach ($members as $member)
                     <tr>
                         <td><strong>{{ $member->user->name }}</strong><small>{{ $member->nia ?: '#'.$member->id }}</small></td>
                         <td>{{ $member->city ?: '—' }}</td>
                         <td>{{ config('aai.stages.'.$member->stage) }}</td>
-                        <td>{{ $member->latestPayment ? config('aai.payments.'.$member->latestPayment->status) : 'Belum ada bukti' }}</td>
                         <td><a class="textlink" href="{{ route('staff.show', $member) }}">Periksa</a></td>
                     </tr>
                 @endforeach

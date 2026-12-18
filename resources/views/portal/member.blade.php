@@ -8,7 +8,8 @@
     <div class="shell">
         <div class="portalheading"><div><div class="eyebrow">Portal anggota</div><h1>{{ $member->user->name }}</h1></div>@include('partials.logout')</div>
         @include('partials.feedback')
-        <div class="portalcols">
+        @php($showActions = $member->editable() || $member->stage === 'verified')
+        <div @class(['portalcols' => $showActions])>
             <div class="stack">
                 <section class="panel">
                     <h2>Status keanggotaan</h2>
@@ -72,45 +73,29 @@
                     </section>
                 @endif
             </div>
-            <div class="stack">
-                <section class="panel">
-                    <h2>Iuran anggota</h2>
-                    @forelse ($payments as $payment)
-                        <div class="info-row"><a class="textlink" href="{{ route('payment.proof', $payment) }}" data-document-preview>Lihat bukti · {{ $payment->created_at->format('d/m/Y') }}</a><strong>{{ config('aai.payments.'.$payment->status) }}</strong></div>
-                        @if ($payment->note)<p class="inline-note preserve-lines">{{ $payment->note }}</p>@endif
-                    @empty
-                        <p class="intro">Belum ada bukti iuran di portal ini.</p>
-                    @endforelse
-                    @if ($member->stage === 'verified' && $payments->first()?->status !== 'pending')
-                        <p class="intro preserve-lines">{{ $paymentInstructions !== '' ? $paymentInstructions : 'Hubungi sekretariat untuk nominal dan tujuan pembayaran.' }}</p>
-                        <form class="stack" method="post" enctype="multipart/form-data" action="{{ route('member.proof') }}" data-member-form>
-                            @csrf
-                            <x-portal-file name="proof" label="Bukti pembayaran" required
-                                accept="application/pdf,image/jpeg,image/png" formats="PDF, JPG, atau PNG · Maks. 8 MB" />
-                            <div class="actions"><button class="btn btn-line" type="submit">Kirim bukti iuran</button></div>
-                        </form>
+            @if ($showActions)
+                <div class="stack">
+                    @if ($member->editable())
+                        <section class="panel">
+                            <h2>Pengajuan kartu</h2>
+                            <p class="intro">Simpan profil dan berkas sebelum mengajukan verifikasi akhir. Pengajuan ini tidak dipungut biaya.</p>
+                            <form method="post" action="{{ route('member.submit') }}" data-member-form>@csrf<button type="submit" class="btn btn-dark">Ajukan verifikasi</button></form>
+                        </section>
                     @endif
-                </section>
-                @if ($member->editable())
-                    <section class="panel">
-                        <h2>Pengajuan kartu</h2>
-                        <p class="intro">Simpan profil dan berkas sebelum mengajukan verifikasi akhir. Pengajuan ini tidak dipungut biaya.</p>
-                        <form method="post" action="{{ route('member.submit') }}" data-member-form>@csrf<button type="submit" class="btn btn-dark">Ajukan verifikasi</button></form>
-                    </section>
-                @endif
-                @if ($member->stage === 'verified')
-                    <section class="panel">
-                        <h2>Privasi keanggotaan</h2>
-                        <form class="stack" method="post" action="{{ route('member.visibility') }}" data-member-form>
-                            @csrf
-                            <label class="checkrow"><input type="checkbox" name="directory_visible" value="1" @checked($member->directory_visible)> Tampilkan nama saya pada hasil verifikasi kartu dan di direktori anggota</label>
-                            <p class="intro">Pemegang QR dapat melihat status kartu. Verifikasi dengan NIA mengikuti pilihan di atas.</p>
-                            <div class="actions"><button type="submit" class="btn btn-line">Simpan pilihan</button></div>
-                        </form>
-                        <div class="actions"><a href="{{ route('direktori') }}" class="textlink">Buka direktori anggota</a></div>
-                    </section>
-                @endif
-            </div>
+                    @if ($member->stage === 'verified')
+                        <section class="panel">
+                            <h2>Privasi keanggotaan</h2>
+                            <form class="stack" method="post" action="{{ route('member.visibility') }}" data-member-form>
+                                @csrf
+                                <label class="checkrow"><input type="checkbox" name="directory_visible" value="1" @checked($member->directory_visible)> Tampilkan nama saya pada hasil verifikasi kartu dan di direktori anggota</label>
+                                <p class="intro">Pemegang QR dapat melihat status kartu. Verifikasi dengan NIA mengikuti pilihan di atas.</p>
+                                <div class="actions"><button type="submit" class="btn btn-line">Simpan pilihan</button></div>
+                            </form>
+                            <div class="actions"><a href="{{ route('direktori') }}" class="textlink">Buka direktori anggota</a></div>
+                        </section>
+                    @endif
+                </div>
+            @endif
         </div>
     </div>
 </section>

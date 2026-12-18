@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Membership;
 use App\Models\Payment;
 use App\Services\LegacyAai;
-use App\Services\MembershipRenewal;
 use App\Services\PrivateDocument;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -25,12 +24,11 @@ class StaffController extends Controller
         }
 
         $counts = Membership::query()->selectRaw('stage, count(*) as total')->groupBy('stage')->pluck('total', 'stage');
-        $pendingPayments = Payment::has('membership')->where('status', 'pending')->count();
         $memberCount = $legacy->members()->count()
             + Membership::whereNull('legacy_id')->where('stage', 'verified')->count();
         $recent = Membership::with('user')->whereIn('stage', ['screen', 'review'])->latest('id')->limit(5)->get();
 
-        return view('portal.staff', compact('counts', 'pendingPayments', 'memberCount', 'recent'));
+        return view('portal.staff', compact('counts', 'memberCount', 'recent'));
     }
 
     public function applications(Request $request)
@@ -41,7 +39,7 @@ class StaffController extends Controller
         ]);
         $query = $data['q'] ?? '';
         $stage = $data['stage'] ?? '';
-        $members = Membership::with(['user', 'latestPayment']);
+        $members = Membership::with('user');
         if ($query !== '') {
             $this->searchMembers($members, $query);
         }
@@ -51,27 +49,6 @@ class StaffController extends Controller
         $members = $members->latest('id')->paginate(20)->withQueryString();
 
         return view('portal.staff-applications', compact('members', 'query', 'stage'));
-    }
-
-    public function dues(Request $request)
-    {
-        $data = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(array_keys(config('aai.payments')))],
-        ]);
-        $query = $data['q'] ?? '';
-        $status = $request->has('status') ? ($data['status'] ?? '') : 'pending';
-        $payments = Payment::with('membership.user')->whereHas('membership', function (Builder $members) use ($query) {
-            if ($query !== '') {
-                $this->searchMembers($members, $query);
-            }
-        });
-        if ($status !== '') {
-            $payments->where('status', $status);
-        }
-        $payments = $payments->latest('id')->paginate(20)->withQueryString();
-
-        return view('portal.staff-dues', compact('payments', 'query', 'status'));
     }
 
     private function searchMembers(Builder $members, string $query): void
@@ -84,7 +61,7 @@ class StaffController extends Controller
 
     public function show(Membership $member, LegacyAai $legacy)
     {
-        $member->load(['user', 'payments' => fn ($query) => $query->latest('id')]);
+        $member->load('user');
 
         $record = $member->legacy_id ? $legacy->activatable()->where('ID', $member->legacy_id)
             ->first(['ID', '_user_member_id', 'user_member_id', 'profile_photo']) : null;
@@ -137,8 +114,6 @@ class StaffController extends Controller
                     throw ValidationException::withMessages(['expires_on' => 'Tanggal berlaku sampai harus hari ini atau sesudahnya.']);
                 }
 
-                // Preserve pending registration receipts without turning them into renewals after issuance.
-                $member->payments()->where('status', 'pending')->update(['registration_payment' => true]);
                 $changes += [
                     'nia' => $nia,
                     'starts_on' => $startsOn,
@@ -170,34 +145,6 @@ class StaffController extends Controller
         });
 
         return back()->with('status', 'Tanggal mulai keanggotaan telah disimpan.');
-    }
-
-    public function payment(Request $request, Membership $member, Payment $payment)
-    {
-        abort_unless((int) $payment->membership_id === $member->id, 404);
-        $data = $request->validate([
-            'decision' => ['required', Rule::in(['paid', 'rejected'])],
-            'note' => ['nullable', 'required_if:decision,rejected', 'string', 'max:1000'],
-            'expires_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ]);
-
-        DB::transaction(function () use ($request, $member, $payment, $data) {
-            $member = Membership::lockForUpdate()->findOrFail($member->id);
-            $payment = $member->payments()->lockForUpdate()->findOrFail($payment->id);
-            abort_unless($payment->status === 'pending', 409, 'Pembayaran sudah ditinjau.');
-
-            $expiry = null;
-            if ($data['decision'] === 'paid' && $member->stage === 'verified' && ! $payment->registration_payment) {
-                $expiry = $data['expires_on'] ?? null;
-                MembershipRenewal::validateDate($expiry, $member->expires_on, 'expires_on');
-                $member->update(['expires_on' => $expiry]);
-            }
-
-            $payment->update(['status' => $data['decision'], 'note' => $data['note'] ?? null,
-                'reviewed_by' => $request->user()->id, 'expires_on' => $expiry]);
-        });
-
-        return back()->with('status', 'Peninjauan iuran disimpan.');
     }
 
     public function proof(Request $request, PrivateDocument $preview, Payment $payment)

@@ -1,13 +1,12 @@
 @extends('layouts.staff')
 @section('title', 'Ringkasan sekretariat | AAI')
 @section('content')
-@include('partials.staff-heading', ['title' => 'Ringkasan', 'description' => 'Pantau pengajuan anggota dan iuran yang menunggu tindakan.'])
+@include('partials.staff-heading', ['title' => 'Ringkasan', 'description' => 'Pantau pengajuan yang menunggu tindakan dan jumlah anggota.'])
 @include('partials.feedback')
 <div class="staff-metrics">
     @foreach ([
         ['Pendaftaran baru', $counts['screen'] ?? 0, route('staff.applications', ['stage' => 'screen'])],
         ['Verifikasi akhir', $counts['review'] ?? 0, route('staff.applications', ['stage' => 'review'])],
-        ['Iuran menunggu', $pendingPayments, route('staff.dues')],
         ['Data anggota', $memberCount, route('staff.members')],
     ] as [$label, $count, $url])
         <a class="staff-metric" href="{{ $url }}">

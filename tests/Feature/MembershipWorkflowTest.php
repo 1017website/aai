@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Publication;
+use App\Models\SiteContentEntry;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -425,7 +426,6 @@ class MembershipWorkflowTest extends TestCase
         Storage::disk('local')->assertExists($payment->proof);
         $this->get($list)->assertOk()->assertDontSee($user->name);
         $this->get(route('staff.members.report'))->assertOk()->assertSee('0 entri ditampilkan');
-        $this->get(route('staff.dues'))->assertOk()->assertDontSee($user->name);
         $this->get(route('payment.proof', $payment))->assertNotFound();
         $this->get(route('verifikasi.token', $member->card_token))->assertNotFound();
         $this->get(route('direktori.show', ['source' => 'portal', 'id' => $member->id]))->assertNotFound();
@@ -498,34 +498,32 @@ class MembershipWorkflowTest extends TestCase
         $this->assertSame('review', $applicant->fresh()->stage);
     }
 
-    public function test_staff_can_replace_legacy_payment_instructions_from_the_cms(): void
+    public function test_payment_workflow_is_removed_from_the_member_portal_and_secretariat(): void
     {
-        config(['aai.payment_instructions' => 'Instruksi transfer sebelumnya.']);
-        $member = User::factory()->create();
-        $member->membership()->create(['stage' => 'verified']);
+        SiteContentEntry::create(['key' => 'membership:payments', 'data' => ['instructions' => 'Transfer ke Bank Uji.']]);
+        $user = User::factory()->create();
+        $member = $user->membership()->create(['stage' => 'verified']);
+        $payment = $member->payments()->create(['proof' => 'bukti-lama.pdf', 'status' => 'pending']);
         $staff = User::factory()->create(['staff' => true]);
-        $settings = route('staff.cms.payments');
-        $save = route('staff.cms.payments.update');
 
-        $this->actingAs($member)->get($settings)->assertForbidden();
-        $this->put($save, ['instructions' => 'Perubahan tanpa izin'])->assertForbidden();
-        $this->get(route('anggota'))->assertOk()->assertSee('Instruksi transfer sebelumnya.');
+        $this->actingAs($user)->get(route('anggota'))->assertOk()
+            ->assertDontSee('Iuran anggota')->assertDontSee('Transfer ke Bank Uji.');
+        $this->post('/anggota/iuran', ['proof' => UploadedFile::fake()->create('bukti-baru.pdf')])->assertNotFound();
 
-        $this->actingAs($staff)->get($settings)->assertOk()->assertSee('Instruksi transfer sebelumnya.');
-        $this->put($save, ['instructions' => str_repeat('a', 6001)])->assertSessionHasErrors('instructions');
-        $instructions = "Transfer Rp150.000 ke Bank Uji.\nNomor rekening 000123.";
-        $this->put($save, ['instructions' => $instructions])->assertRedirect($settings)->assertSessionHasNoErrors();
-        $this->get($settings)->assertOk()->assertSee($instructions);
-        $this->actingAs($member)->get(route('anggota'))->assertOk()->assertSee($instructions)
-            ->assertDontSee('Instruksi transfer sebelumnya.');
-
-        $this->actingAs($staff)->put($save, ['instructions' => ''])->assertRedirect($settings);
-        $this->actingAs($member)->get(route('anggota'))->assertOk()
-            ->assertSee('Hubungi sekretariat untuk nominal dan tujuan pembayaran.')
-            ->assertDontSee('Instruksi transfer sebelumnya.')->assertDontSee('Nomor rekening 000123.');
+        $this->actingAs($staff)->get(route('sekretariat'))->assertOk()->assertDontSeeText('Iuran');
+        $this->get(route('staff.applications'))->assertOk()->assertDontSeeText('Iuran');
+        $this->get(route('staff.cms.index'))->assertOk()->assertDontSeeText('Pembayaran');
+        $this->get(route('staff.show', $member))->assertOk()
+            ->assertSee('Perpanjang masa berlaku')->assertDontSee('Bukti iuran');
+        $this->get('/sekretariat/iuran')->assertNotFound();
+        $this->get('/sekretariat/cms/pembayaran')->assertNotFound();
+        $this->put('/sekretariat/cms/pembayaran', ['instructions' => 'Instruksi baru'])->assertNotFound();
+        $this->post("/sekretariat/pengajuan/{$member->id}/iuran/{$payment->id}", ['decision' => 'paid'])->assertNotFound();
+        $this->assertSame(1, $member->payments()->count());
+        $this->assertSame('pending', $payment->fresh()->status);
     }
 
-    public function test_registration_review_payment_card_and_publication_use_server_state(): void
+    public function test_registration_review_card_and_publication_use_server_state(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 17));
         config(['mail.default' => 'array']);
@@ -567,7 +565,7 @@ class MembershipWorkflowTest extends TestCase
 
         $this->actingAs($user->fresh())->get(route('anggota'))->assertOk()
             ->assertSee('Pilih berkas')->assertSee('Belum ada berkas')->assertDontSee('name="proof"', false)
-            ->assertSee('Iuran anggota')->assertSee('aai/member-forms.js')->assertSee('KTP')
+            ->assertDontSee('Iuran anggota')->assertSee('aai/member-forms.js')->assertSee('KTP')
             ->assertSee('Ijazah Sarjana Hukum')->assertSee('Ijazah pendidikan terakhir')
             ->assertSee('aria-describedby="latest_diploma-formats" required', false)
             ->assertDontSee('name="oath_document"', false)
@@ -629,8 +627,6 @@ class MembershipWorkflowTest extends TestCase
         $this->get($photoPreview)->assertOk()->assertSee('Kembali ke detail');
         $this->getJson($photoPreview)->assertOk()->assertJsonPath('isPdf', false)
             ->assertJsonPath('previewUrl', $photoUrl.'?isi=1');
-        $this->post(route('member.proof'), ['proof' => $pdf()], $headers)
-            ->assertUnprocessable()->assertJsonValidationErrors('proof');
         $identity = route('member.file', [$member, 'identity']);
         $this->get($identity)->assertOk()->assertSee('Pratinjau berkas');
         $this->get($identity.'?isi=1')->assertOk()->assertHeader('content-type', 'application/pdf');
@@ -651,7 +647,7 @@ class MembershipWorkflowTest extends TestCase
         $this->get($basUrl)->assertNotFound();
         $this->get($latestDiplomaUrl)->assertNotFound();
         $this->actingAs($staff)->get(route('staff.show', $member))->assertOk()
-            ->assertSee('Bukti iuran')->assertSee($basUrl)->assertSee($latestDiplomaUrl)
+            ->assertDontSee('Bukti iuran')->assertSee($basUrl)->assertSee($latestDiplomaUrl)
             ->assertSee('DPC Bandung')->assertSee('DPC Cimahi');
         $this->getJson($basUrl)->assertOk()->assertJsonPath('isPdf', true);
         $card = ['decision' => 'issue', 'nia' => 'AAI-TEST-2026-987654', 'starts_on' => '2026-09-18'];
@@ -683,25 +679,11 @@ class MembershipWorkflowTest extends TestCase
         $this->get(route('verifikasi.token', $member->card_token))->assertOk()->assertSee('Anggota Uji Alur')->assertDontSee($user->email);
         $this->post(route('verifikasi.search'), ['nia' => $member->nia])->assertOk()->assertSee('Aktif')->assertDontSee($user->email);
 
-        $this->actingAs($user->fresh())->post(route('member.proof'), ['proof' => $pdf()])->assertSessionHasNoErrors();
-        $renewal = $member->payments()->latest('id')->first();
-        $newExpiry = $member->expires_on->copy()->addYear()->toDateString();
-        $proofUrl = route('payment.proof', $renewal);
+        $receipt = $member->payments()->create(['proof' => $basPath, 'status' => 'paid']);
+        $proofUrl = route('payment.proof', $receipt);
         $this->actingAs($other)->get($proofUrl)->assertNotFound();
-        $this->actingAs($staff)->get(route('staff.show', $member))->assertOk()
-            ->assertSee('id="renewal-expiry-'.$renewal->id.'-calendar"', false)
-            ->assertSee('min="'.$member->expires_on->copy()->addDay()->toDateString().'"', false);
-        $this->get(route('staff.dues'))->assertOk()->assertSee('Anggota Uji Alur')->assertSee('Lihat bukti');
-        $this->getJson($proofUrl)->assertOk()->assertJsonPath('isPdf', true)
+        $this->actingAs($staff)->getJson($proofUrl)->assertOk()->assertJsonPath('isPdf', true)
             ->assertJsonPath('previewUrl', $proofUrl.'?isi=1')->assertHeader('cache-control', 'no-store, private');
-        $this->post(route('staff.payment', [$member, $renewal]), ['decision' => 'paid', 'expires_on' => $newExpiry])
-            ->assertSessionHasNoErrors();
-        $this->assertSame($newExpiry, $member->fresh()->expires_on->toDateString());
-        $this->get($printUrl)->assertOk()
-            ->assertSeeInOrder(['Masa berlaku kartu anggota 5 tahun sejak', '18 September 2026', '18 September 2031'])
-            ->assertDontSee('18 September 2032');
-        $this->get(route('staff.dues'))->assertOk()->assertDontSee('Anggota Uji Alur');
-        $this->get(route('staff.dues', ['status' => 'paid']))->assertOk()->assertSee('Anggota Uji Alur');
 
         $publication = $this->post(route('staff.publish.store'), ['title' => 'Berita Uji', 'category' => 'Berita',
             'image' => 'desk', 'summary' => 'Ringkasan berita uji.', 'body' => 'Isi berita uji.']);
@@ -863,12 +845,9 @@ class MembershipWorkflowTest extends TestCase
             ])->assertSessionHasNoErrors();
 
         $this->assertSame('verified', $member->fresh()->stage);
-        $this->assertTrue($payment->fresh()->registration_payment);
+        $this->assertSame('pending', $payment->fresh()->status);
         $this->get(route('staff.show', $member))->assertOk()
-            ->assertDontSee('renewal-expiry-'.$payment->id, false)->assertSee('Referensi Satu');
-        $this->get(route('staff.dues'))->assertOk()->assertDontSee('Perpanjang');
-        $this->post(route('staff.payment', [$member, $payment]), ['decision' => 'paid'])->assertSessionHasNoErrors();
-        $this->assertSame('paid', $payment->fresh()->status);
+            ->assertDontSee('Bukti iuran')->assertSee('Referensi Satu');
     }
 
     public function test_only_staff_can_add_or_replace_an_unlinked_members_activation_email(): void

@@ -72,7 +72,6 @@ Route::middleware(PrivatePage::class)->group(function () {
             Route::get('/dashboard', [MemberController::class, 'dashboard'])->name('dashboard');
             Route::get('/anggota', [MemberController::class, 'show'])->name('anggota');
             Route::post('/anggota/profil', [MemberController::class, 'profile'])->name('member.profile');
-            Route::post('/anggota/iuran', [MemberController::class, 'proof'])->name('member.proof');
             Route::post('/anggota/pengajuan', [MemberController::class, 'submit'])->name('member.submit');
             Route::post('/anggota/privasi', [MemberController::class, 'visibility'])->name('member.visibility');
             Route::get('/direktori', [MemberController::class, 'directory'])->middleware('throttle:15,1')->name('direktori');
@@ -89,7 +88,6 @@ Route::middleware(PrivatePage::class)->group(function () {
                     Route::post('/master-user', [MasterUserController::class, 'store'])->name('staff.users.store');
                 });
                 Route::get('/pengajuan', [StaffController::class, 'applications'])->name('staff.applications');
-                Route::get('/iuran', [StaffController::class, 'dues'])->name('staff.dues');
                 Route::get('/anggota', [LegacyStaffController::class, 'index'])->name('staff.members');
                 Route::get('/anggota/sebaran', [MemberReportController::class, 'index'])->name('staff.members.report');
                 Route::get('/anggota/ekspor', [MemberReportController::class, 'export'])->name('staff.members.export');
@@ -120,8 +118,6 @@ Route::middleware(PrivatePage::class)->group(function () {
                     Route::put('/halaman/{page}', [SiteCmsController::class, 'update'])->name('pages.update');
                     Route::get('/menu', [SiteCmsController::class, 'navigation'])->name('navigation');
                     Route::put('/menu', [SiteCmsController::class, 'saveNavigation'])->name('navigation.update');
-                    Route::get('/pembayaran', [SiteCmsController::class, 'paymentSettings'])->name('payments');
-                    Route::put('/pembayaran', [SiteCmsController::class, 'savePaymentSettings'])->name('payments.update');
                     Route::get('/pendidikan/{id}', [SiteCmsController::class, 'program'])->whereNumber('id')->name('programs.edit');
                     Route::put('/pendidikan/{id}', [SiteCmsController::class, 'updateProgram'])->whereNumber('id')->name('programs.update');
                     Route::middleware('can:developer')->group(function () {
@@ -141,7 +137,6 @@ Route::middleware(PrivatePage::class)->group(function () {
                 });
                 Route::get('/pengajuan/{member}', [StaffController::class, 'show'])->name('staff.show');
                 Route::post('/pengajuan/{member}', [StaffController::class, 'update'])->name('staff.update');
-                Route::post('/pengajuan/{member}/iuran/{payment}', [StaffController::class, 'payment'])->name('staff.payment');
             });
         });
     });

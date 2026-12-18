@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Membership;
 use App\Services\LegacyAai;
 use App\Services\PrivateDocument;
-use App\Services\SiteContent;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,15 +22,13 @@ class MemberController extends Controller
         return to_route($request->user()->staff ? 'sekretariat' : 'anggota');
     }
 
-    public function show(Request $request, LegacyAai $legacy, SiteContent $content)
+    public function show(Request $request, LegacyAai $legacy)
     {
         $member = $request->user()->membership()->firstOrFail();
 
         return view('portal.member', [
             'member' => $member,
             'cities' => $member->editable() ? $legacy->cityNames() : collect(),
-            'payments' => $member->payments()->latest('id')->get(),
-            'paymentInstructions' => $content->paymentInstructions(),
             'hasProfilePhoto' => $legacy->hasProfilePhoto($member),
         ]);
     }
@@ -88,24 +85,6 @@ class MemberController extends Controller
         });
 
         return $this->memberFormSaved($request, 'Profil telah disimpan.');
-    }
-
-    public function proof(Request $request)
-    {
-        $request->validate(['proof' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:8192']]);
-
-        $this->withUploads($request, ['proof'], function (Membership $member, array $uploads) {
-            $latest = $member->payments()->latest('id')->first();
-            if ($member->stage !== 'verified' || $latest?->status === 'pending') {
-                throw ValidationException::withMessages(['proof' => 'Bukti belum dapat ditambahkan pada tahap ini.']);
-            }
-
-            $member->payments()->create(['proof' => $uploads['proof']]);
-
-            return [];
-        });
-
-        return $this->memberFormSaved($request, 'Bukti pembayaran dikirim ke sekretariat.');
     }
 
     public function submit(Request $request, LegacyAai $legacy)

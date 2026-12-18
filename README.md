@@ -15,8 +15,8 @@ Website Laravel untuk Asosiasi Advokat Indonesia. Tampilan publik menggunakan te
 
 - Anggota baru mengonfirmasi email, menunggu peninjauan awal, melengkapi profil dan berkas, lalu mengajukan kartu tanpa biaya. Profil memuat dua nama DPC. Berkas profil mencakup KTP, foto, ijazah Sarjana Hukum, ijazah pendidikan terakhir, dan BAS (Berita Acara Sumpah) terbaru dalam format PDF. Berkas yang sudah tersimpan dapat digunakan kembali. Rujukan kota berasal dari city_code.
 - Anggota lama meminta aktivasi dengan NIA. Tautan bertanda tangan dikirim ke email lama yang tercatat. Nomor yang ambigu dan data tanpa NIA atau email yang sesuai perlu diperiksa sekretariat. Profil peserta PPA tidak digunakan untuk membuat akun anggota.
-- Petugas mengelola persetujuan awal, permintaan revisi, pemeriksaan iuran, penerbitan kartu, dan publikasi.
-- Isi nominal dan instruksi transfer iuran perpanjangan melalui Sekretariat → CMS Situs → Pembayaran. Anggota terverifikasi dapat mengirim bukti transfer untuk diperiksa sekretariat.
+- Petugas mengelola persetujuan awal, permintaan revisi, penerbitan kartu, dan publikasi.
+- Pendaftaran, penerbitan kartu, dan perpanjangan keanggotaan tidak dipungut biaya. Petugas memperbarui masa berlaku dari detail anggota.
 - QR pada kartu Laravel langsung membuka hasil verifikasi status kartu. Nama tampil jika anggota mengizinkannya. Pencarian manual dengan NIA lengkap tetap mengikuti pilihan privasi anggota dan arsip lama. Direktori nama dan kota tersedia setelah masuk sebagai anggota terverifikasi atau petugas.
 - Sekretariat → Anggota → Sebaran & ekspor menyediakan rekap kota/kabupaten dan unduhan Excel (.xlsx) seluruh anggota atau satu wilayah. Data portal dan arsip yang terhubung dihitung sekali. Kode kota arsip diterjemahkan menggunakan city_code.
 - Foto profil lama dibaca berdasarkan ID anggota dan nama foto pada arsip. Portal menayangkan foto secara privat. Dokumen dalam folder warisan tetap disimpan di arsip sumber.
@@ -48,7 +48,7 @@ Di CMS Situs → Pemeliharaan, Developer dapat menjalankan `php artisan migrate`
 
 - Atur document root ke public, APP_ENV=production, APP_DEBUG=false, APP_URL=https://aai.id pada domain produksi, dan SESSION_SECURE_COOKIE=true.
 - Konfigurasi MAIL_MAILER=smtp beserta kredensial dan alamat pengirim resmi. MAIL_MAILER=log untuk lokal menulis tautan aktivasi, konfirmasi, dan pemulihan ke storage/logs. Gunakan akun uji ketika menguji email dan unggahan.
-- Tentukan nominal iuran dan aturan NIA resmi bersama sekretariat. Simpan cadangan database aplikasi dan storage/app/private. Jaga APP_KEY produksi tetap konsisten.
+- Tentukan aturan NIA resmi bersama sekretariat. Simpan cadangan database aplikasi dan storage/app/private. Jaga APP_KEY produksi tetap konsisten.
 - Periksa ketepatan artikel contoh dari template, informasi sekretariat, dan pengaturan keterlihatan sebelum situs dipublikasikan.
 - Pastikan `APP_URL` menunjuk domain utama HTTPS karena tag canonical dan sitemap memakai alamat ini. Judul dan deskripsi bisa diedit di **CMS Situs → Halaman → Info halaman**.
 - Saat deployment, jalankan `php artisan migrate --force` untuk menerapkan migrasi yang tertunda, termasuk kolom tanggal mulai kartu dan pembaruan teks bawaan CMS. Migrasi tanggal mulai membiarkan kolom tersebut kosong untuk kartu lama hingga petugas mengisinya.

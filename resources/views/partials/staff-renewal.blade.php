@@ -1,6 +1,6 @@
 <section class="panel stack staff-renewal" id="masa-berlaku" aria-labelledby="renewal-heading">
     <h2 id="renewal-heading">Perpanjang masa berlaku</h2>
-    <p class="intro">Catat perpanjangan yang diproses di luar portal.</p>
+    <p class="intro">Perbarui tanggal akhir masa berlaku keanggotaan. Perpanjangan ini tidak dipungut biaya.</p>
     <div class="info-row"><span>Berlaku sampai</span><strong>{{ $currentExpiry?->format('d/m/Y') ?? 'Belum tercatat' }}</strong></div>
     <form class="stack small-gap" method="post" action="{{ $renewalUrl }}">
         @csrf
